@@ -23,7 +23,10 @@
   --shadow:0 8px 24px rgba(15,23,42,.07);
   --glow:rgba(59,130,246,.14);
   --d1:#1e40af;--d2:#3b82f6;--d3:#059669;--d4:#dc2626;
-  --d5:#d97706;--d6:#0891b2;--d7:#94a3b8
+  --d5:#d97706;--d6:#0891b2;--d7:#94a3b8;
+  --glass-bg:rgba(255,255,255,.58);
+  --glass-border:rgba(255,255,255,.72);
+  --glass-shadow:0 12px 32px rgba(15,23,42,.14), inset 0 1px 0 rgba(255,255,255,.85);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
@@ -34,7 +37,10 @@
     --shadow:0 10px 30px rgba(0,0,0,.35);
     --glow:rgba(37,99,235,.22);
     --d1:#3b82f6;--d2:#93c5fd;--d3:#34d399;--d4:#f87171;
-    --d5:#fbbf24;--d6:#22d3ee;--d7:#475569
+    --d5:#fbbf24;--d6:#22d3ee;--d7:#475569;
+    --glass-bg:rgba(15,23,42,.52);
+    --glass-border:rgba(255,255,255,.14);
+    --glass-shadow:0 14px 36px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14);
   }
 }
 :root[data-theme="dark"]{
@@ -45,7 +51,10 @@
   --shadow:0 10px 30px rgba(0,0,0,.35);
   --glow:rgba(37,99,235,.22);
   --d1:#3b82f6;--d2:#93c5fd;--d3:#34d399;--d4:#f87171;
-  --d5:#fbbf24;--d6:#22d3ee;--d7:#475569
+  --d5:#fbbf24;--d6:#22d3ee;--d7:#475569;
+  --glass-bg:rgba(15,23,42,.52);
+  --glass-border:rgba(255,255,255,.14);
+  --glass-shadow:0 14px 36px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -92,11 +101,34 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 }
 .page-head{
   display:flex;align-items:flex-start;justify-content:space-between;
-  gap:14px;margin-bottom:20px;flex-wrap:wrap
+  gap:14px;margin-bottom:16px;flex-wrap:wrap
 }
 .page-title{font-size:1.6rem;font-weight:700;line-height:1.3}
 .page-sub{color:var(--muted);font-size:.85rem;margin:4px 0 0}
 .head-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* ترويسة الهاتف الجديدة */
+.home-controls{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.month-nav{
+  display:flex;gap:6px;align-items:center;flex-wrap:nowrap;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;padding:6px;box-shadow:var(--shadow)
+}
+.month-nav .btn.icon{border:none;background:var(--input);min-height:40px;width:40px;padding:0;border-radius:12px;font-size:1.1rem}
+.month-nav input[type="month"]{
+  flex:1;min-width:0;text-align:center;border:none;background:transparent;
+  font-weight:600;min-height:40px;padding:4px
+}
+.month-nav .btn.sm{min-height:40px;white-space:nowrap}
+.home-primary-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.home-primary-actions .btn{
+  min-height:50px;font-size:.98rem;font-weight:600;border-radius:16px;
+  box-shadow:var(--shadow)
+}
+.btn.income-btn{
+  background:linear-gradient(135deg,#10b981,#047857);
+  color:#fff;border-color:transparent
+}
 
 .btn{
   border:1px solid var(--border);background:var(--surface);color:var(--text);
@@ -122,10 +154,25 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 }
 .card-head{
   display:flex;align-items:center;justify-content:space-between;
-  margin-bottom:12px;gap:10px
+  margin-bottom:12px;gap:10px;flex-wrap:wrap
 }
 .card-title{font-size:.95rem;font-weight:600}
 .card-title small{color:var(--muted);font-weight:400;font-size:.8rem}
+
+/* Score badge */
+.score-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 12px;border-radius:999px;
+  background:var(--input);border:1px solid var(--border);
+  font-size:.8rem;font-weight:600
+}
+.score-dot{
+  width:9px;height:9px;border-radius:50%;flex-shrink:0;
+  box-shadow:0 0 0 3px rgba(59,130,246,.18)
+}
+.score-good{color:var(--income)}
+.score-mid{color:var(--d5)}
+.score-bad{color:var(--expense)}
 
 .kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:14px}
 .kpi{
@@ -153,21 +200,21 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 @media(max-width:900px){.grid-2,.grid-2b,.grid-3{grid-template-columns:1fr}}
 
-.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+/* الشبكة السريعة بعد حذف المكرر — عمودان أنيقان */
+.quick-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
 .quick-btn{
   background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--radius);padding:12px 8px;
-  display:flex;flex-direction:column;align-items:center;gap:6px;
-  cursor:pointer;color:var(--text);font-size:.83rem;font-weight:500;
-  min-height:92px;justify-content:center;box-shadow:var(--shadow);
+  border-radius:var(--radius);padding:14px 12px;
+  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;
+  cursor:pointer;color:var(--text);font-size:.9rem;font-weight:600;
+  min-height:68px;box-shadow:var(--shadow);
   transition:background .12s,transform .18s,border-color .18s
 }
 .quick-btn:hover{background:var(--input);border-color:var(--primary);transform:translateY(-2px)}
 .quick-btn .ico{
   width:38px;height:38px;border-radius:12px;background:var(--input);
-  display:grid;place-items:center;opacity:1;font-size:1.1rem
+  display:grid;place-items:center;opacity:1;font-size:1.1rem;flex-shrink:0
 }
-@media(max-width:640px){.quick-grid{grid-template-columns:repeat(2,1fr)}}
 
 .list{display:flex;flex-direction:column}
 .row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}
@@ -296,6 +343,7 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
   .modal-foot{position:sticky;bottom:0;background:var(--surface)}
 }
 
+/* ============ الشريط السفلي الزجاجي الشفاف ============ */
 .tabbar{
   display:none;position:fixed;bottom:0;inset-inline:0;
   background:var(--sidebar);border-top:1px solid var(--border);z-index:100;
@@ -305,7 +353,7 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
 .tab{
   display:flex;flex-direction:column;align-items:center;gap:3px;
   background:transparent;border:none;color:var(--muted);
-  font-size:.68rem;font-weight:500;padding:6px 8px;border-radius:10px;
+  font-size:.68rem;font-weight:500;padding:6px 8px;border-radius:14px;
   min-width:56px;min-height:48px;cursor:pointer;justify-content:center;
   transition:transform .18s,background-color .18s
 }
@@ -316,21 +364,33 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
   .sidebar{display:none}
   .tabbar{
     display:flex;
-    inset-inline:12px;bottom:calc(10px + env(safe-area-inset-bottom));
-    padding:6px;border:1px solid var(--border);border-radius:22px;
-    background:var(--sidebar);
-    background:color-mix(in srgb,var(--sidebar) 82%,transparent);
-    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-    box-shadow:var(--shadow)
+    inset-inline:10px;
+    bottom:calc(10px + env(safe-area-inset-bottom));
+    padding:6px;
+    border:1px solid var(--glass-border);
+    border-radius:26px;
+    background:var(--glass-bg);
+    -webkit-backdrop-filter:blur(24px) saturate(180%);
+    backdrop-filter:blur(24px) saturate(180%);
+    box-shadow:var(--glass-shadow);
   }
-  .tab{font-size:.75rem;border-radius:16px}
-  .main{padding:16px 14px calc(104px + env(safe-area-inset-bottom))}
-  .page-title{font-size:1.2rem}
+  .tab{font-size:.72rem;border-radius:16px;flex:1}
+  .tab.active{
+    color:#fff;
+    background:linear-gradient(135deg,rgba(37,99,235,.92),rgba(29,78,216,.92));
+    box-shadow:0 6px 16px rgba(37,99,235,.35)
+  }
+  .main{padding:14px 14px calc(108px + env(safe-area-inset-bottom))}
+  .page-head{margin-bottom:12px}
+  .page-title{font-size:1.35rem}
+  .page-sub{font-size:.78rem}
   .kpi-val{font-size:1.25rem}
+  .kpi{padding:16px}
+  .card{padding:14px}
 }
 
 .toast{
-  position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));
+  position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));
   left:50%;transform:translateX(-50%) translateY(20px);
   background:var(--text);color:var(--bg);padding:10px 20px;
   border-radius:999px;font-size:.86rem;font-weight:500;
@@ -654,6 +714,38 @@ const goalSaved = gid => round3(
   sum(S.savings.moves.filter(m=>m.goalId===gid&&m.type==='withdraw').map(m=>m.amount))
 );
 
+/* مؤشر الأداء المالي Score (0-100) */
+function financialScore(cid){
+  const inc = cycleIncome(cid);
+  const exp = cycleExpense(cid);
+  const dep = cycleSavingsDeposits(cid);
+  const wd = cycleSavingsWithdrawals(cid);
+  const rem = cycleRemaining(cid);
+  if(inc <= 0 && exp <= 0 && dep <= 0) return { score:0, label:'لا توجد بيانات', cls:'score-mid', color:'var(--d7)' };
+  let score = 50;
+  // الفائض/العجز
+  if(rem > 0) score += 25;
+  else if(rem < 0) score -= 25;
+  // نسبة المصروفات من الدخل
+  if(inc > 0){
+    const ratio = exp / inc;
+    if(ratio <= .5) score += 15;
+    else if(ratio <= .75) score += 5;
+    else if(ratio > 1) score -= 15;
+  }
+  // الادخار
+  const netSave = dep - wd;
+  if(inc > 0){
+    const sRatio = netSave / inc;
+    if(sRatio >= .2) score += 15;
+    else if(sRatio > 0) score += 8;
+  } else if(netSave > 0) score += 10;
+  score = clamp(Math.round(score), 0, 100);
+  if(score >= 75) return { score, label:'ممتاز', cls:'score-good', color:'var(--income)' };
+  if(score >= 50) return { score, label:'جيد', cls:'score-mid', color:'var(--d5)' };
+  return { score, label:'يحتاج تحسين', cls:'score-bad', color:'var(--expense)' };
+}
+
 function placeStats(){
   const map = new Map();
   expenseTx().forEach(t => {
@@ -747,18 +839,34 @@ function lineChart(labels, series, height){
   const n = labels.length;
   const X = i => W - P.r - (n <= 1 ? iw/2 : (i/(n-1)) * iw);
   const Y = v => P.t + ih - (v/max) * ih;
+  let defs = `<defs>
+    <linearGradient id="incGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--income)" stop-opacity=".28"/>
+      <stop offset="100%" stop-color="var(--income)" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="expGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--expense)" stop-opacity=".28"/>
+      <stop offset="100%" stop-color="var(--expense)" stop-opacity="0"/>
+    </linearGradient>
+  </defs>`;
   let g = '';
   for(let k = 0; k <= 4; k++){
     const v = max * k / 4, y = Y(v);
-    g += `<line x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>`;
+    g += `<line x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="${k===0?'0':'3 4'}"/>`;
     g += `<text x="${W-P.r+7}" y="${(y+3.5).toFixed(1)}" font-size="10" fill="var(--muted)">${fmtShort(v)}</text>`;
   }
   let paths = '';
-  series.forEach(s => {
-    const pts = s.data.map((v,i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
-    paths += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0.95"/>`;
-    const lastX = X(s.data.length-1), lastY = Y(s.data[s.data.length-1]);
-    paths += `<circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="3" fill="${s.color}"/>`;
+  series.forEach((s, idx) => {
+    if(!s.data.length) return;
+    const pts = s.data.map((v,i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`);
+    const linePts = pts.join(' ');
+    const baseY = (P.t + ih).toFixed(1);
+    const firstX = X(0).toFixed(1), lastX = X(s.data.length-1).toFixed(1);
+    const grad = idx === 0 ? 'url(#incGrad)' : 'url(#expGrad)';
+    paths += `<polygon points="${firstX},${baseY} ${linePts} ${lastX},${baseY}" fill="${grad}"/>`;
+    paths += `<polyline points="${linePts}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" opacity="0.95"/>`;
+    const lastY = Y(s.data[s.data.length-1]);
+    paths += `<circle cx="${lastX}" cy="${lastY.toFixed(1)}" r="3.5" fill="${s.color}"/>`;
   });
   let xl = '';
   const step = Math.max(1, Math.ceil(n/6));
@@ -766,7 +874,7 @@ function lineChart(labels, series, height){
     if(i % step === 0 || i === n-1)
       xl += `<text x="${X(i).toFixed(1)}" y="${H-8}" font-size="10" fill="var(--muted)" text-anchor="middle">${esc(l)}</text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" class="chart">${g}${paths}${xl}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart">${defs}${g}${paths}${xl}</svg>`;
 }
 function donutChart(items, size){
   size = size || 168;
@@ -1430,7 +1538,7 @@ function goalCard(g){
 }
 
 /* ============================================================
-   VIEW: HOME
+   VIEW: HOME (معدّلة للهاتف)
    ============================================================ */
 function viewHome(){
   const cid = ui.cycle || currentCycleId();
@@ -1441,6 +1549,7 @@ function viewHome(){
   const dep = cycleSavingsDeposits(cid);
   const wd = cycleSavingsWithdrawals(cid);
   const remaining = cycleRemaining(cid);
+  const scoreObj = financialScore(cid);
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'صباح الخير' : 'مساء الخير';
   const isCurrent = cid === currentCycleId();
@@ -1463,7 +1572,7 @@ function viewHome(){
   const lineSVG = lineChart(dayLabels, [
     { data: incSeries, color: 'var(--income)' },
     { data: expSeries, color: 'var(--expense)' }
-  ], 210);
+  ], 200);
 
   const catMap = new Map();
   expC.forEach(t => { const k = t.category || 'غير مصنف'; catMap.set(k, (catMap.get(k) || 0) + t.amount); });
@@ -1484,14 +1593,6 @@ function viewHome(){
   const recentInc = incomeTx().slice().sort((a,b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0)).slice(0,5);
   const activeGoals = S.goals.filter(g => !g.archived).slice(0,4);
 
-  const monthBar = `
-    <div class="month-nav">
-      <button class="btn icon" data-action="month-prev" title="الفترة السابقة">‹</button>
-      <input type="month" id="cyclePicker" value="${cid}" style="width:auto;min-width:150px">
-      <button class="btn icon" data-action="month-next" title="الفترة التالية">›</button>
-      ${!isCurrent ? `<button class="btn sm" data-action="month-now">${periodCurrentLabel()}</button>` : ''}
-    </div>`;
-
   let note = remaining >= 0 ? 'فائض في الفترة' : 'عجز في الفترة';
   if(dep > 0 || wd > 0){
     const parts = [];
@@ -1501,13 +1602,34 @@ function viewHome(){
   }
 
   return `
-  ${head('لوحة التحكم',
-    `${greet} — ${cycleLabel(cid)} ${isCurrent
-      ? `<span class="pill">${custom ? 'الدورة الحالية' : 'الشهر الحالي'}</span>`
-      : `<span class="pill">عرض ${periodPrevLabel()}</span>`}<br>${cycleRangeLabel(cid)}`,
-    `${monthBar}
-     <button class="btn primary" data-action="open-expense">+ مصروف</button>
-     <button class="btn secondary" data-action="open-income">+ إيراد</button>`)}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">لوحة التحكم</h1>
+      <p class="page-sub">
+        ${greet} — ${cycleLabel(cid)}
+        ${isCurrent
+          ? `<span class="pill">${custom ? 'الدورة الحالية' : 'الشهر الحالي'}</span>`
+          : `<span class="pill">عرض ${periodPrevLabel()}</span>`}
+        <br>${cycleRangeLabel(cid)}
+      </p>
+    </div>
+    <div class="head-actions">
+      <button class="btn icon ghost" data-action="theme" title="تبديل الثيم">${themeIcon()}</button>
+    </div>
+  </div>
+
+  <div class="home-controls">
+    <div class="month-nav">
+      <button class="btn icon" data-action="month-prev" title="الفترة السابقة">‹</button>
+      <input type="month" id="cyclePicker" value="${cid}">
+      <button class="btn icon" data-action="month-next" title="الفترة التالية">›</button>
+      ${!isCurrent ? `<button class="btn sm primary" data-action="month-now">${periodCurrentLabel()}</button>` : ''}
+    </div>
+    <div class="home-primary-actions">
+      <button class="btn primary" data-action="open-expense">+ مصروف</button>
+      <button class="btn income-btn" data-action="open-income">+ إيراد</button>
+    </div>
+  </div>
 
   <div class="kpi-grid">
     <div class="kpi">
@@ -1522,23 +1644,27 @@ function viewHome(){
     </div>
   </div>
 
+  <!-- الشبكة السريعة: بعد حذف إضافة مصروف/إيراد المكررين -->
   <div class="quick-grid">
-    <button class="quick-btn" data-action="open-expense"><span class="ico">−</span>إضافة مصروف</button>
-    <button class="quick-btn" data-action="open-income"><span class="ico">+</span>إضافة إيراد</button>
-    <button class="quick-btn" data-action="open-goal"><span class="ico">◎</span>إضافة هدف مالي</button>
     <button class="quick-btn" data-action="open-deposit"><span class="ico">▣</span>إضافة ادخار</button>
+    <button class="quick-btn" data-action="open-goal"><span class="ico">◎</span>إضافة هدف مالي</button>
   </div>
 
   <div class="grid-2">
     <div class="card">
       <div class="card-head">
         <div class="card-title">الأداء المالي ${custom ? 'للدورة' : 'الشهري'} <small>— تراكمي</small></div>
-        <div style="display:flex;gap:12px;font-size:.78rem">
-          <span style="color:var(--income)">■ الدخل</span>
-          <span style="color:var(--expense)">■ المصروفات</span>
+        <div class="score-badge ${scoreObj.cls}" title="مؤشر الأداء المالي">
+          <span class="score-dot" style="background:${scoreObj.color}"></span>
+          <span>Score ${scoreObj.score}</span>
+          <span class="muted" style="font-weight:400">· ${scoreObj.label}</span>
         </div>
       </div>
       ${lineSVG}
+      <div style="display:flex;gap:14px;font-size:.78rem;margin-top:8px;justify-content:flex-end">
+        <span style="color:var(--income)">■ الدخل</span>
+        <span style="color:var(--expense)">■ المصروفات</span>
+      </div>
     </div>
     <div class="card">
       <div class="card-head"><div class="card-title">توزيع المصروفات حسب التصنيف</div></div>
@@ -1907,6 +2033,7 @@ function viewAnalytics(){
   const inc = totalIncome(), exp = totalExpenses();
   const savingsRate = inc > 0 ? ((inc - exp) / inc) * 100 : 0;
   const liquidity = inc > 0 ? (savingsBalance() / inc) * 100 : 0;
+  const scoreObj = financialScore(curCid);
 
   return `
   ${head('التحليلات', 'مقارنة الدخل بالمصروفات ونمو المدخرات وتوزيع المصادر')}
@@ -1914,12 +2041,16 @@ function viewAnalytics(){
   <div class="card" style="margin-bottom:14px">
     <div class="card-head">
       <div class="card-title">مقارنة الدخل بالمصروفات <small>— آخر 6 ${isCustomCycle() ? 'دورات' : 'أشهر'}</small></div>
-      <div style="display:flex;gap:12px;font-size:.78rem">
-        <span style="color:var(--income)">■ الدخل</span>
-        <span style="color:var(--expense)">■ المصروفات</span>
+      <div class="score-badge ${scoreObj.cls}">
+        <span class="score-dot" style="background:${scoreObj.color}"></span>
+        <span>Score ${scoreObj.score} · ${scoreObj.label}</span>
       </div>
     </div>
     ${barSVG}
+    <div style="display:flex;gap:14px;font-size:.78rem;margin-top:8px;justify-content:flex-end">
+      <span style="color:var(--income)">■ الدخل</span>
+      <span style="color:var(--expense)">■ المصروفات</span>
+    </div>
   </div>
 
   <div class="grid-2" style="margin-bottom:14px">
@@ -2296,13 +2427,11 @@ function render(){
   }
 }
 
-/* PWA install prompt */
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   window.__deferredPrompt = e;
 });
 
-/* Boot */
 (function init(){
   try {
     applyTheme();
