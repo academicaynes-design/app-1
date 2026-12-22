@@ -187,21 +187,17 @@ const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
 const round3 = n => Math.round((Number(n)||0)*1000)/1000;
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 const todayISO = () => ymd(new Date());
-const currentMonth = () => todayISO().slice(0,7);
-const monthOf = d => (d||'').slice(0,7);
-const daysInMonth = ym => {const [y,m]=ym.split('-').map(Number);return new Date(y,m,0).getDate();};
 const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-const monthLabel = ym => {const [y,m]=ym.split('-');return MONTHS_AR[(+m)-1]+' '+y;};
 function fmtDate(iso){if(!iso)return '—';const [y,m,d]=iso.split('-');return `${+d} ${MONTHS_AR[(+m)-1]} ${y}`;}
 function fmtDT(ts){const d=new Date(ts);return `${ymd(d)} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
 
 /* ============================================================
-   STORAGE SYSTEM — مفتاح جديد v3 = بداية نظيفة تماماً
+   STORAGE SYSTEM
    ============================================================ */
 const Store = (() => {
-  const KEY = 'osama_pf_v3';
-  const BACKUP_PREFIX = 'osama_pf_bak_v3_';
-  const VERSION = 3;
+  const KEY = 'osama_pf_v4';
+  const BACKUP_PREFIX = 'osama_pf_bak_v4_';
+  const VERSION = 4;
   const MAX_BACKUPS = 5;
   const SNAP_INTERVAL_MS = 60 * 60 * 1000;
   let lastSnap = 0;
@@ -231,7 +227,11 @@ const Store = (() => {
     if(!Array.isArray(d.accounts)) d.accounts = def.accounts;
     if(!Array.isArray(d.expCats)) d.expCats = def.expCats;
     if(!Array.isArray(d.incCats)) d.incCats = def.incCats;
-    if(!d.settings) d.settings = { theme:'auto' };
+    if(!d.settings || typeof d.settings !== 'object') d.settings = {};
+    if(!d.settings.theme) d.settings.theme = 'auto';
+    if(typeof d.settings.cycleStartDay !== 'number' || d.settings.cycleStartDay < 1 || d.settings.cycleStartDay > 31){
+      d.settings.cycleStartDay = 1;
+    }
     d.version = VERSION;
     return d;
   }
@@ -288,7 +288,6 @@ const Store = (() => {
     try { const raw = localStorage.getItem(key); return raw ? parse(raw) : null; } catch { return null; }
   }
   function removeBackup(key){ try { localStorage.removeItem(key); } catch {} }
-
   function exportJSON(d){
     const blob = new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
     const url = URL.createObjectURL(blob);
@@ -298,7 +297,6 @@ const Store = (() => {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 100);
   }
-
   function validateImport(d){
     if(!d || typeof d !== 'object') return { ok:false, error:'الملف غير صالح أو تالف' };
     if(!Array.isArray(d.tx)) return { ok:false, error:'لا توجد معاملات صالحة في الملف' };
@@ -318,7 +316,6 @@ const Store = (() => {
     if(d.savings && typeof d.savings !== 'object') return { ok:false, error:'بيانات المدخرات غير صالحة' };
     return { ok:true };
   }
-
   function clearAll(){
     try {
       localStorage.removeItem(KEY);
@@ -337,7 +334,7 @@ const Store = (() => {
            exportJSON, validateImport, clearAll, resetTimer, info, KEY, VERSION, BACKUP_PREFIX };
 })();
 
-/* ---------- State — يبدأ فارغاً 100% (صفر بيانات) ---------- */
+/* ---------- State — صفر بيانات ---------- */
 function defaultState(){
   return {
     version: Store.VERSION,
@@ -348,21 +345,137 @@ function defaultState(){
     expCats: ['طعام', 'مواصلات', 'فواتير', 'مشتريات', 'صحة', 'ترفيه'],
     incCats: ['راتب', 'عمل إضافي', 'جمعية', 'استثمار', 'أخرى'],
     openingBalance: 0,
-    settings: { theme:'auto' }
+    settings: { theme:'auto', cycleStartDay: 1 }
   };
 }
 let S = Store.load() || defaultState();
-function save(){ const ok = Store.save(S); if(!ok) toast('تعذر الحفظ — مساحة التخزين ممتلئة'); }
-function log(text){ S.activity.unshift({ id:uid(), ts:Date.now(), text }); if(S.activity.length > 400) S.activity.length = 400; }
 
-/* ---------- Accounting ---------- */
+/* ============================================================
+   CYCLE / دورة الراتب
+   ============================================================ */
+function cycleStartDay(){
+  return (S && S.settings && S.settings.cycleStartDay) || 1;
+}
+function isCustomCycle(){ return cycleStartDay() > 1; }
+
+function shiftCycleId(cid, delta){
+  const parts = (cid || '').split('-');
+  let y = parseInt(parts[0], 10), m = parseInt(parts[1], 10);
+  if(isNaN(y) || isNaN(m) || m < 1 || m > 12){
+    const d = new Date(); y = d.getFullYear(); m = d.getMonth() + 1;
+  }
+  const total = y * 12 + (m - 1) + delta;
+  const ny = Math.floor(total / 12);
+  const nm = ((total % 12) + 12) % 12 + 1;
+  return `${ny}-${String(nm).padStart(2,'0')}`;
+}
+
+function cycleOf(date, sd){
+  if(!date) date = todayISO();
+  if(sd === undefined) sd = cycleStartDay();
+  if(!sd || sd <= 1) return date.slice(0, 7);
+  const [y, m, d] = date.split('-').map(Number);
+  const dim = new Date(y, m, 0).getDate();
+  const actual = Math.min(sd, dim);
+  if(d < actual){
+    let cm = m - 1, cy = y;
+    if(cm === 0){ cm = 12; cy = y - 1; }
+    return `${cy}-${String(cm).padStart(2,'0')}`;
+  }
+  return `${y}-${String(m).padStart(2,'0')}`;
+}
+
+function cycleRange(cid, sd){
+  if(sd === undefined) sd = cycleStartDay();
+  const parts = (cid || '').split('-');
+  let y = parseInt(parts[0], 10), m = parseInt(parts[1], 10);
+  if(isNaN(y) || isNaN(m) || m < 1 || m > 12){
+    const d = new Date(); y = d.getFullYear(); m = d.getMonth() + 1;
+  }
+  const dim = new Date(y, m, 0).getDate();
+  const actual = Math.max(1, Math.min(sd || 1, dim));
+  const start = `${y}-${String(m).padStart(2,'0')}-${String(actual).padStart(2,'0')}`;
+
+  let ny = y, nm = m + 1;
+  if(nm > 12){ nm = 1; ny++; }
+  const ndim = new Date(ny, nm, 0).getDate();
+  const nActual = Math.max(1, Math.min(sd || 1, ndim));
+  const nextStart = `${ny}-${String(nm).padStart(2,'0')}-${String(nActual).padStart(2,'0')}`;
+
+  const endObj = new Date(nextStart + 'T00:00:00');
+  endObj.setDate(endObj.getDate() - 1);
+  const end = ymd(endObj);
+
+  const sObj = new Date(start + 'T00:00:00');
+  const days = Math.max(1, Math.round((endObj - sObj) / 86400000) + 1);
+
+  return { start, end, days };
+}
+
+function currentCycleId(){
+  return cycleOf(todayISO(), cycleStartDay());
+}
+
+function cycleLabel(cid){
+  const [y, m] = cid.split('-').map(Number);
+  const name = MONTHS_AR[(m || 1) - 1] + ' ' + (y || '');
+  return isCustomCycle() ? 'دورة ' + name : name;
+}
+
+function cycleRangeLabel(cid){
+  const r = cycleRange(cid);
+  return `${fmtDate(r.start)} – ${fmtDate(r.end)}`;
+}
+
+function cycleTx(cid, type){
+  const r = cycleRange(cid);
+  return S.tx.filter(t => (!type || t.type === type) && t.date >= r.start && t.date <= r.end);
+}
+const cycleIncome = id => sum(cycleTx(id, 'income').map(t => t.amount));
+const cycleExpense = id => sum(cycleTx(id, 'expense').map(t => t.amount));
+
+/* ---------- حركات الادخار داخل الدورة (أهداف + عامة) ---------- */
+function cycleSavingsMoves(cid){
+  const r = cycleRange(cid);
+  return S.savings.moves.filter(m => m.date >= r.start && m.date <= r.end);
+}
+function cycleSavingsDeposits(cid){
+  return sum(cycleSavingsMoves(cid).filter(m => m.type === 'deposit').map(m => m.amount));
+}
+function cycleSavingsWithdrawals(cid){
+  return sum(cycleSavingsMoves(cid).filter(m => m.type === 'withdraw').map(m => m.amount));
+}
+
+/** المتبقي الشهري = دخل الفترة − مصروفات الفترة − إيداعات الادخار + سحوبات الادخار
+ *  الإيداعات الادخارية (سواء مرتبطة بهدف أو عامة) تُخصم من المتبقي لأنها أموال خرجت من الحساب الجاري.
+ *  السحوبات تُضاف لأنها أموال عادت إلى الحساب. */
+function cycleRemaining(cid){
+  return round3(
+    cycleIncome(cid) - cycleExpense(cid)
+    - cycleSavingsDeposits(cid) + cycleSavingsWithdrawals(cid)
+  );
+}
+
+function periodLabel(){ return isCustomCycle() ? 'الدورة' : 'الشهر'; }
+function periodCurrentLabel(){ return isCustomCycle() ? 'الدورة الحالية' : 'الشهر الحالي'; }
+function periodPrevLabel(){ return isCustomCycle() ? 'دورة سابقة' : 'شهر سابق'; }
+
+/* ---------- Save + Log ---------- */
+function save(){
+  const ok = Store.save(S);
+  if(!ok) toast('تعذر الحفظ — مساحة التخزين ممتلئة');
+  updateNativeWidget();
+}
+function log(text){
+  S.activity.unshift({ id:uid(), ts:Date.now(), text });
+  if(S.activity.length > 400) S.activity.length = 400;
+}
+
+/* ---------- Accounting (تراكمي) ---------- */
 const incomeTx = () => S.tx.filter(t => t.type === 'income');
 const expenseTx = () => S.tx.filter(t => t.type === 'expense');
 const totalIncome = () => sum(incomeTx().map(t => t.amount));
 const totalExpenses = () => sum(expenseTx().map(t => t.amount));
-const monthTx = (ym,type) => S.tx.filter(t => monthOf(t.date) === ym && (!type || t.type === type));
-const monthIncome = ym => sum(monthTx(ym,'income').map(t=>t.amount));
-const monthExpense = ym => sum(monthTx(ym,'expense').map(t=>t.amount));
 const availableBalance = () => round3(S.openingBalance + totalIncome() - totalExpenses());
 const savingsDeposits = () => sum(S.savings.moves.filter(m=>m.type==='deposit').map(m=>m.amount));
 const savingsWithdrawals = () => sum(S.savings.moves.filter(m=>m.type==='withdraw').map(m=>m.amount));
@@ -371,6 +484,7 @@ const goalSaved = gid => round3(
   sum(S.savings.moves.filter(m=>m.goalId===gid&&m.type==='deposit').map(m=>m.amount)) -
   sum(S.savings.moves.filter(m=>m.goalId===gid&&m.type==='withdraw').map(m=>m.amount))
 );
+
 function placeStats(){
   const map = new Map();
   expenseTx().forEach(t => {
@@ -388,29 +502,28 @@ function placeStats(){
 /* ---------- UI state ---------- */
 const ui = {
   route: 'home',
-  month: currentMonth(),
-  monthAuto: true,
+  cycle: currentCycleId(),
+  cycleAuto: true,
   txTab: 'expense',
   txQuery: '',
-  txMonth: 'all',
+  txCycle: 'all',
   search: { q:'', date:'', quick:'all', type:'all' }
 };
 
-/* التتبع التلقائي لتغير الشهر */
-let monthCheckTimer = null;
-function checkMonthChange(){
-  const cur = currentMonth();
-  if(ui.monthAuto && ui.month !== cur){
-    ui.month = cur;
+let cycleCheckTimer = null;
+function checkCycleChange(){
+  const cur = currentCycleId();
+  if(ui.cycleAuto && ui.cycle !== cur){
+    ui.cycle = cur;
     render();
-    toast('شهر جديد — تم التحديث: ' + monthLabel(cur));
+    toast((isCustomCycle() ? 'دورة جديدة' : 'شهر جديد') + ' — تم التحديث: ' + cycleLabel(cur));
   }
 }
-function startMonthTracking(){
-  if(monthCheckTimer) return;
-  monthCheckTimer = setInterval(checkMonthChange, 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if(!document.hidden) checkMonthChange(); });
-  window.addEventListener('focus', checkMonthChange);
+function startCycleTracking(){
+  if(cycleCheckTimer) return;
+  cycleCheckTimer = setInterval(checkCycleChange, 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) checkCycleChange(); });
+  window.addEventListener('focus', checkCycleChange);
 }
 
 const NAV = [
@@ -787,26 +900,25 @@ document.addEventListener('click', e => {
     return;
   }
 
-  /* أزرار تنقل الشهر */
-  if(a === 'month-prev'){
-    const [y,m] = ui.month.split('-').map(Number);
-    ui.month = ymd(new Date(y, m - 2, 1)).slice(0,7);
-    ui.monthAuto = false;
-    render(); return;
+  /* تنقّل الدورة */
+  if(a === 'month-prev'){ ui.cycle = shiftCycleId(ui.cycle, -1); ui.cycleAuto = false; render(); return; }
+  if(a === 'month-next'){ ui.cycle = shiftCycleId(ui.cycle, 1); ui.cycleAuto = (ui.cycle === currentCycleId()); render(); return; }
+  if(a === 'month-now'){ ui.cycle = currentCycleId(); ui.cycleAuto = true; render(); return; }
+  if(a === 'tx-month-all'){ ui.txCycle = 'all'; render(); return; }
+  if(a === 'tx-month-now'){ ui.txCycle = currentCycleId(); render(); return; }
+
+  if(a === 'save-cycle-day'){
+    const inp = $('#cycleStartDay');
+    let v = parseInt(inp.value, 10);
+    if(isNaN(v) || v < 1 || v > 31){ toast('أدخل رقماً بين 1 و 31'); return; }
+    S.settings.cycleStartDay = v;
+    ui.cycle = currentCycleId();
+    ui.cycleAuto = true;
+    log('تعديل يوم بداية الدورة: ' + v);
+    save(); render();
+    toast(v === 1 ? 'تم الحفظ — الشهر الميلادي العادي' : 'تم الحفظ — الدورة تبدأ من يوم ' + v);
+    return;
   }
-  if(a === 'month-next'){
-    const [y,m] = ui.month.split('-').map(Number);
-    ui.month = ymd(new Date(y, m, 1)).slice(0,7);
-    ui.monthAuto = (ui.month === currentMonth());
-    render(); return;
-  }
-  if(a === 'month-now'){
-    ui.month = currentMonth();
-    ui.monthAuto = true;
-    render(); return;
-  }
-  if(a === 'tx-month-all'){ ui.txMonth = 'all'; render(); return; }
-  if(a === 'tx-month-now'){ ui.txMonth = currentMonth(); render(); return; }
 
   if(a === 'open-expense'){ openModal('إضافة مصروف', expenseForm(), { submit:'حفظ المصروف' }); return; }
   if(a === 'open-income'){ openModal('إضافة إيراد', incomeForm(), { submit:'حفظ الإيراد' }); return; }
@@ -986,8 +1098,9 @@ document.addEventListener('click', e => {
   if(a === 'reset-all'){
     inlineConfirm(el, () => {
       const theme = S.settings.theme;
+      const csd = S.settings.cycleStartDay;
       Store.clearAll();
-      S = defaultState(); S.settings.theme = theme;
+      S = defaultState(); S.settings.theme = theme; S.settings.cycleStartDay = csd;
       save(); render(); toast('تم حذف جميع البيانات');
     }); return;
   }
@@ -1003,6 +1116,8 @@ document.addEventListener('click', e => {
       const v = Store.validateImport(data);
       if(!v.ok){ toast(v.error); return; }
       S = Object.assign(defaultState(), data);
+      if(!S.settings) S.settings = { theme:'auto', cycleStartDay: 1 };
+      if(!S.settings.cycleStartDay) S.settings.cycleStartDay = 1;
       log('استعادة نسخة احتياطية');
       save(); applyTheme(); render(); toast('تمت الاستعادة بنجاح');
     }); return;
@@ -1036,13 +1151,13 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if(t.id === 'monthPicker' && t.value){
-    ui.month = t.value;
-    ui.monthAuto = (t.value === currentMonth());
+  if(t.id === 'cyclePicker' && t.value){
+    ui.cycle = t.value;
+    ui.cycleAuto = (t.value === currentCycleId());
     render();
   }
-  if(t.id === 'txMonthPicker'){
-    ui.txMonth = t.value || 'all';
+  if(t.id === 'txCyclePicker'){
+    ui.txCycle = t.value || 'all';
     render();
   }
   if(t.id === 'searchDate'){
@@ -1066,6 +1181,8 @@ function handleImport(input){
       S = Object.assign(defaultState(), data);
       if(!S.savings) S.savings = {opening:0, moves:[]};
       if(!Array.isArray(S.savings.moves)) S.savings.moves = [];
+      if(!S.settings) S.settings = { theme:'auto', cycleStartDay: 1 };
+      if(!S.settings.cycleStartDay) S.settings.cycleStartDay = 1;
       log('استيراد نسخة احتياطية');
       save(); applyTheme(); render();
       toast('تم استيراد البيانات بنجاح');
@@ -1146,33 +1263,42 @@ function goalCard(g){
    VIEW: HOME
    ============================================================ */
 function viewHome(){
-  const ym = ui.month || currentMonth();
-  const expM = monthTx(ym, 'expense');
-  const incM = monthTx(ym, 'income');
-  const totalExp = sum(expM.map(t => t.amount));
-  const totalInc = sum(incM.map(t => t.amount));
-  const remaining = round3(totalInc - totalExp);
+  const cid = ui.cycle || currentCycleId();
+  const r = cycleRange(cid);
+  const expC = cycleTx(cid, 'expense');
+  const incC = cycleTx(cid, 'income');
+  const totalExp = sum(expC.map(t => t.amount));
+  const dep = cycleSavingsDeposits(cid);
+  const wd = cycleSavingsWithdrawals(cid);
+  const remaining = cycleRemaining(cid);
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'صباح الخير' : 'مساء الخير';
-  const isCurrent = ym === currentMonth();
+  const isCurrent = cid === currentCycleId();
+  const custom = isCustomCycle();
 
-  const dim = daysInMonth(ym);
-  const days = []; for(let d = 1; d <= dim; d++) days.push(d);
+  /* خط بياني تراكمي */
+  const days = [], dayLabels = [];
+  for(let i = 0; i < r.days; i++){
+    const d = new Date(r.start + 'T00:00:00');
+    d.setDate(d.getDate() + i);
+    days.push(ymd(d));
+    dayLabels.push(String(d.getDate()));
+  }
   let ci = 0, ce = 0;
   const incSeries = [], expSeries = [];
-  days.forEach(d => {
-    const ds = `${ym}-${String(d).padStart(2,'0')}`;
-    incM.filter(t => t.date === ds).forEach(t => ci += t.amount);
-    expM.filter(t => t.date === ds).forEach(t => ce += t.amount);
+  days.forEach(ds => {
+    incC.filter(t => t.date === ds).forEach(t => ci += t.amount);
+    expC.filter(t => t.date === ds).forEach(t => ce += t.amount);
     incSeries.push(round3(ci)); expSeries.push(round3(ce));
   });
-  const lineSVG = lineChart(days.map(String), [
+  const lineSVG = lineChart(dayLabels, [
     { data: incSeries, color: 'var(--income)' },
     { data: expSeries, color: 'var(--expense)' }
   ], 210);
 
+  /* دونات */
   const catMap = new Map();
-  expM.forEach(t => { const k = t.category || 'غير مصنف'; catMap.set(k, (catMap.get(k) || 0) + t.amount); });
+  expC.forEach(t => { const k = t.category || 'غير مصنف'; catMap.set(k, (catMap.get(k) || 0) + t.amount); });
   const palette = ['var(--d1)','var(--d2)','var(--d3)','var(--d4)','var(--d5)','var(--d6)','var(--d7)'];
   const catItems = [...catMap.entries()].sort((a,b) => b[1] - a[1])
     .map((e,i) => ({ label:e[0], value:e[1], color:palette[i % palette.length] }));
@@ -1184,7 +1310,7 @@ function viewHome(){
         <span class="legend-name">${esc(c.label)}</span>
         <span class="legend-val">${((c.value/catTotal)*100).toFixed(1)}%</span>
       </div>`).join('')
-    : `<div class="empty">لا توجد مصروفات في هذا الشهر</div>`;
+    : `<div class="empty">لا توجد مصروفات في هذه الفترة</div>`;
 
   const recentExp = expenseTx().slice().sort((a,b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0)).slice(0,5);
   const recentInc = incomeTx().slice().sort((a,b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0)).slice(0,5);
@@ -1192,31 +1318,40 @@ function viewHome(){
 
   const monthBar = `
     <div class="month-nav">
-      <button class="btn icon" data-action="month-prev" title="الشهر السابق">‹</button>
-      <input type="month" id="monthPicker" value="${ym}" style="width:auto;min-width:150px">
-      <button class="btn icon" data-action="month-next" title="الشهر التالي">›</button>
-      ${!isCurrent ? `<button class="btn sm" data-action="month-now">الشهر الحالي</button>` : ''}
+      <button class="btn icon" data-action="month-prev" title="الفترة السابقة">‹</button>
+      <input type="month" id="cyclePicker" value="${cid}" style="width:auto;min-width:150px">
+      <button class="btn icon" data-action="month-next" title="الفترة التالية">›</button>
+      ${!isCurrent ? `<button class="btn sm" data-action="month-now">${periodCurrentLabel()}</button>` : ''}
     </div>`;
+
+  /* ملاحظة المتبقي: تُظهر الخصومات والإضافات */
+  let note = remaining >= 0 ? 'فائض في الفترة' : 'عجز في الفترة';
+  if(dep > 0 || wd > 0){
+    const parts = [];
+    if(dep > 0) parts.push(`− ${fmtM(dep)} ادخار`);
+    if(wd > 0) parts.push(`+ ${fmtM(wd)} سحب`);
+    note += ' — ' + parts.join(' · ');
+  }
 
   return `
   ${head('لوحة التحكم',
-    `${greet} — ${monthLabel(ym)} ${isCurrent
-      ? '<span class="pill">الشهر الحالي</span>'
-      : '<span class="pill">عرض شهر سابق</span>'}`,
+    `${greet} — ${cycleLabel(cid)} ${isCurrent
+      ? `<span class="pill">${custom ? 'الدورة الحالية' : 'الشهر الحالي'}</span>`
+      : `<span class="pill">عرض ${periodPrevLabel()}</span>`}<br>${cycleRangeLabel(cid)}`,
     `${monthBar}
      <button class="btn primary" data-action="open-expense">+ مصروف</button>
      <button class="btn secondary" data-action="open-income">+ إيراد</button>`)}
 
   <div class="kpi-grid">
     <div class="kpi">
-      <span class="kpi-label">إجمالي المصروفات — ${monthLabel(ym)}</span>
+      <span class="kpi-label">إجمالي المصروفات — ${cycleLabel(cid)}</span>
       <div class="kpi-val expense">${fmtM(totalExp)}</div>
-      <div class="kpi-note">${expM.length} معاملة مصروف</div>
+      <div class="kpi-note">${expC.length} معاملة مصروف</div>
     </div>
     <div class="kpi">
-      <span class="kpi-label">المتبقي الشهري</span>
+      <span class="kpi-label">${custom ? 'المتبقي للدورة' : 'المتبقي الشهري'}</span>
       <div class="kpi-val ${remaining >= 0 ? 'pos' : 'neg'}">${fmtM(remaining)}</div>
-      <div class="kpi-note">${remaining >= 0 ? 'فائض في الفترة المحددة' : 'عجز في الفترة المحددة'}</div>
+      <div class="kpi-note">${note}</div>
     </div>
   </div>
 
@@ -1230,7 +1365,7 @@ function viewHome(){
   <div class="grid-2">
     <div class="card">
       <div class="card-head">
-        <div class="card-title">الأداء المالي الشهري <small>— تراكمي</small></div>
+        <div class="card-title">الأداء المالي ${custom ? 'للدورة' : 'الشهري'} <small>— تراكمي</small></div>
         <div style="display:flex;gap:12px;font-size:.78rem">
           <span style="color:var(--income)">■ الدخل</span>
           <span style="color:var(--expense)">■ المصروفات</span>
@@ -1285,9 +1420,10 @@ function viewHome(){
 function txListHTML(){
   const tab = ui.txTab;
   const q = (ui.txQuery || '').trim();
-  const m = ui.txMonth;
+  const c = ui.txCycle;
+  const sd = cycleStartDay();
   let list = S.tx.filter(t => t.type === tab);
-  if(m && m !== 'all') list = list.filter(t => monthOf(t.date) === m);
+  if(c && c !== 'all') list = list.filter(t => cycleOf(t.date, sd) === c);
   if(q) list = list.filter(t =>
     (t.name || '').includes(q) || (t.category || '').includes(q) || (t.note || '').includes(q));
   if(!list.length) return `<div class="empty">لا توجد معاملات مطابقة</div>`;
@@ -1308,24 +1444,29 @@ function txListHTML(){
 
 function viewTransactions(){
   const tab = ui.txTab;
+  const sd = cycleStartDay();
+  const curCid = currentCycleId();
   const allList = S.tx.filter(t => t.type === tab);
   const total = sum(allList.map(t => t.amount));
   const todayTotal = sum(allList.filter(t => t.date === todayISO()).map(t => t.amount));
-  const thisMonthTotal = sum(allList.filter(t => monthOf(t.date) === currentMonth()).map(t => t.amount));
-  const filteredList = (ui.txMonth && ui.txMonth !== 'all')
-    ? allList.filter(t => monthOf(t.date) === ui.txMonth)
+  const thisCycleTotal = sum(allList.filter(t => cycleOf(t.date, sd) === curCid).map(t => t.amount));
+  const filteredList = (ui.txCycle && ui.txCycle !== 'all')
+    ? allList.filter(t => cycleOf(t.date, sd) === ui.txCycle)
     : allList;
   const filteredTotal = sum(filteredList.map(t => t.amount));
+  const custom = isCustomCycle();
+  const pl = custom ? 'الدورة' : 'الشهر';
 
   const monthFilter = `
     <div class="field" style="margin-bottom:14px">
-      <label>تصفية حسب الشهر</label>
+      <label>تصفية حسب ${pl}</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <input type="month" id="txMonthPicker" value="${ui.txMonth === 'all' ? '' : esc(ui.txMonth)}" style="max-width:180px">
-        <button class="btn sm ${ui.txMonth === 'all' ? 'primary' : 'secondary'}" data-action="tx-month-all">كل الأشهر</button>
-        <button class="btn sm ${ui.txMonth === currentMonth() ? 'primary' : 'secondary'}" data-action="tx-month-now">الشهر الحالي</button>
-        ${ui.txMonth !== 'all' ? `<span class="pill">${monthLabel(ui.txMonth)} · ${filteredList.length} عملية · ${fmtM(filteredTotal)}</span>` : ''}
+        <input type="month" id="txCyclePicker" value="${ui.txCycle === 'all' ? '' : esc(ui.txCycle)}" style="max-width:180px">
+        <button class="btn sm ${ui.txCycle === 'all' ? 'primary' : 'secondary'}" data-action="tx-month-all">كل الفترات</button>
+        <button class="btn sm ${ui.txCycle === curCid ? 'primary' : 'secondary'}" data-action="tx-month-now">${periodCurrentLabel()}</button>
+        ${ui.txCycle !== 'all' ? `<span class="pill">${cycleLabel(ui.txCycle)} · ${filteredList.length} عملية · ${fmtM(filteredTotal)}</span>` : ''}
       </div>
+      ${ui.txCycle !== 'all' ? `<div class="hint" style="margin-top:4px">${cycleRangeLabel(ui.txCycle)}</div>` : ''}
     </div>`;
 
   return `
@@ -1346,8 +1487,8 @@ function viewTransactions(){
       <div class="kpi-val ${tab==='expense'?'expense':'income'}">${fmtM(todayTotal)}</div>
     </div>
     <div class="kpi">
-      <span class="kpi-label">${tab === 'expense' ? 'مصروفات الشهر الحالي' : 'إيرادات الشهر الحالي'}</span>
-      <div class="kpi-val ${tab==='expense'?'expense':'income'}">${fmtM(thisMonthTotal)}</div>
+      <span class="kpi-label">${tab === 'expense' ? `${pl} الحالية` : `${pl} الحالية`}</span>
+      <div class="kpi-val ${tab==='expense'?'expense':'income'}">${fmtM(thisCycleTotal)}</div>
     </div>
     <div class="kpi">
       <span class="kpi-label">${tab === 'expense' ? 'إجمالي المصروفات' : 'إجمالي الإيرادات'}</span>
@@ -1375,7 +1516,7 @@ function viewGoals(){
   const totalSaved = sum(active.map(g => goalSaved(g.id)));
   return `
   ${head('الأهداف المالية والتخطيط المستقبلي',
-    'اجمع مبلغاً كل شهر قبل موعد الاستحقاق حتى يكتمل الهدف',
+    'اجمع مبلغاً كل شهر — الدفعات تُخصم من المتبقي الشهري وتزيد رصيد الهدف والمدخرات',
     `<button class="btn primary" data-action="open-goal">+ هدف مالي</button>`)}
 
   <div class="grid-3" style="margin-bottom:14px">
@@ -1416,7 +1557,7 @@ function viewSavings(){
   const activeGoals = S.goals.filter(g => !g.archived && goalSaved(g.id) > 0);
 
   return `
-  ${head('المدخرات', 'وحدة مستقلة تماماً — لا تعرض أي إحصائيات للإنفاق الشهري',
+  ${head('المدخرات', 'الإيداعات (عامة أو لأهداف) تُخصم من المتبقي الشهري — السحوبات تُضاف إليه',
     `<button class="btn primary" data-action="open-deposit">+ إيداع ادخاري</button>
      <button class="btn secondary" data-action="open-withdraw">سحب</button>`)}
 
@@ -1479,11 +1620,12 @@ function viewSavings(){
    ============================================================ */
 function searchResultsHTML(){
   const { q, date, quick, type } = ui.search;
+  const sd = cycleStartDay();
   let list = S.tx.slice();
   if(type !== 'all') list = list.filter(t => t.type === type);
   if(q) list = list.filter(t => (t.name || '').includes(q) || (t.category || '').includes(q) || (t.note || '').includes(q));
   if(quick === 'today') list = list.filter(t => t.date === todayISO());
-  else if(quick === 'month') list = list.filter(t => monthOf(t.date) === currentMonth());
+  else if(quick === 'month') list = list.filter(t => cycleOf(t.date, sd) === currentCycleId());
   else if(quick === 'custom' && date) list = list.filter(t => t.date === date);
   if(!list.length) return `<div class="empty">لا توجد نتائج مطابقة</div>`;
 
@@ -1540,7 +1682,7 @@ function viewSearch(){
     <div class="section-title">أزرار سريعة</div>
     <div class="chips">
       <button class="chip ${s.quick==='today'?'chip-active':''}" data-action="search-quick" data-quick="today">اليوم</button>
-      <button class="chip ${s.quick==='month'?'chip-active':''}" data-action="search-quick" data-quick="month">الشهر الحالي</button>
+      <button class="chip ${s.quick==='month'?'chip-active':''}" data-action="search-quick" data-quick="month">${periodCurrentLabel()}</button>
       <button class="chip ${s.quick==='all'?'chip-active':''}" data-action="search-quick" data-quick="all">كل التواريخ</button>
     </div>
     <div class="section-title">نوع الحركة</div>
@@ -1561,12 +1703,13 @@ function viewSearch(){
    VIEW: ANALYTICS
    ============================================================ */
 function viewAnalytics(){
-  const months = [];
-  const now = new Date();
-  for(let i = 5; i >= 0; i--){ const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push(ymd(d).slice(0,7)); }
-  const groups = months.map(m => ({
-    label: MONTHS_AR[+m.split('-')[1] - 1].slice(0,4),
-    a: monthIncome(m), b: monthExpense(m)
+  const cycles = [];
+  const curCid = currentCycleId();
+  for(let i = 5; i >= 0; i--) cycles.push(shiftCycleId(curCid, -i));
+  const groups = cycles.map(cid => ({
+    label: MONTHS_AR[(+cid.split('-')[1]) - 1].slice(0, 5),
+    a: cycleIncome(cid),
+    b: cycleExpense(cid)
   }));
   const barSVG = barChart(groups, 220);
 
@@ -1603,7 +1746,7 @@ function viewAnalytics(){
 
   <div class="card" style="margin-bottom:14px">
     <div class="card-head">
-      <div class="card-title">مقارنة الدخل الشهري بالمصروفات <small>— آخر 6 أشهر</small></div>
+      <div class="card-title">مقارنة الدخل بالمصروفات <small>— آخر 6 ${isCustomCycle() ? 'دورات' : 'أشهر'}</small></div>
       <div style="display:flex;gap:12px;font-size:.78rem">
         <span style="color:var(--income)">■ الدخل</span>
         <span style="color:var(--expense)">■ المصروفات</span>
@@ -1800,6 +1943,8 @@ function viewSettings(){
   const backups = Store.listBackups();
   const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   const canPrompt = !!window.__deferredPrompt;
+  const sd = cycleStartDay();
+  const curCid = currentCycleId();
 
   const installCard = `
   <div class="card" style="margin-bottom:14px">
@@ -1815,14 +1960,35 @@ function viewSettings(){
              <div><b>أندرويد (Chrome):</b> القائمة ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»</div>
              <div><b>آيفون (Safari):</b> زر المشاركة ⬆ ← «إضافة إلى الشاشة الرئيسية»</div>
              <div><b>كمبيوتر (Chrome/Edge):</b> أيقونة التثبيت في شريط العنوان أو القائمة ← «تثبيت OSAMA»</div>
-             <div class="muted">ملاحظة: التثبيت يتطلب فتح الملف عبر خادم HTTPS أو localhost (ليس file://).</div>
            </div>`}
   </div>`;
 
+  const cycleCard = `
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-head"><div class="card-title">دورة الراتب / الفترة المالية</div></div>
+    <p class="small muted" style="margin:0 0 12px">
+      حدد يوم بداية الدورة (يوم نزول الراتب). الدورة تمتد من هذا اليوم حتى اليوم السابق لنفس اليوم من الشهر التالي.
+      <br>مثال: إذا اخترت 23 → دورة ديسمبر 2024 تمتد من 23 ديسمبر 2024 إلى 22 يناير 2025.
+    </p>
+    <div class="grid2">
+      <div class="field">
+        <label>يوم بداية الدورة (1 إلى 31)</label>
+        <input type="number" id="cycleStartDay" min="1" max="31" value="${sd}">
+        <span class="hint">1 = الشهر الميلادي العادي (1 إلى نهاية الشهر). في الأشهر القصيرة يُستخدم آخر يوم.</span>
+      </div>
+      <div class="field">
+        <label>معاينة الفترة الحالية</label>
+        <div class="pill" style="line-height:1.9">${cycleLabel(curCid)}<br>${cycleRangeLabel(curCid)}</div>
+      </div>
+    </div>
+    <button class="btn primary sm" data-action="save-cycle-day">حفظ يوم الدورة</button>
+  </div>`;
+
   return `
-  ${head('الإعدادات', 'الأرصدة الافتتاحية والحسابات والنسخ الاحتياطي والتثبيت')}
+  ${head('الإعدادات', 'الأرصدة الافتتاحية والحسابات والنسخ الاحتياطي والتثبيت ودورة الراتب')}
 
   ${installCard}
+  ${cycleCard}
 
   <div class="card" style="margin-bottom:14px">
     <div class="card-head"><div class="card-title">إحصائيات التخزين</div></div>
@@ -1975,6 +2141,8 @@ window.addEventListener('storage', e => {
       const data = JSON.parse(e.newValue);
       if(!data || typeof data !== 'object') return;
       S = Object.assign(defaultState(), data);
+      if(!S.settings) S.settings = { theme:'auto', cycleStartDay: 1 };
+      if(!S.settings.cycleStartDay) S.settings.cycleStartDay = 1;
       applyTheme();
       render();
     } catch(err){}
@@ -1982,80 +2150,109 @@ window.addEventListener('storage', e => {
 });
 
 /* ============================================================
-   PWA — الأيقونة + manifest + Service Worker + التثبيت
+   PWA — الأيقونة + manifest + Service Worker
    ============================================================ */
 function drawIcon(size){
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const x = c.getContext('2d');
-  const s = size / 512;
-  x.scale(s, s);
+  x.scale(size/512, size/512);
 
-  /* خلفية سوداء مستديرة */
-  const r = 110, w = 512, h = 512;
+  const r = 110;
   x.fillStyle = '#0a0a0c';
   x.beginPath();
-  x.moveTo(r,0); x.lineTo(w-r,0); x.arcTo(w,0,w,r,r);
-  x.lineTo(w,h-r); x.arcTo(w,h,w-r,h,r);
-  x.lineTo(r,h); x.arcTo(0,h,0,h-r,r);
+  x.moveTo(r,0); x.lineTo(512-r,0); x.arcTo(512,0,512,r,r);
+  x.lineTo(512,512-r); x.arcTo(512,512,512-r,512,r);
+  x.lineTo(r,512); x.arcTo(0,512,0,512-r,r);
   x.lineTo(0,r); x.arcTo(0,0,r,0,r);
   x.closePath(); x.fill();
 
-  /* الحلقة (4 أقسام) */
-  const cx = 256, cy = 256, R = 150, lw = 52;
+  const cx = 256, cy = 256, R = 148, lw = 52, gap = 6;
   const segs = [
-    { a0: 4,   a1: 86,  col: '#4b50df' },  /* أزرق — أعلى يمين */
-    { a0: 94,  a1: 176, col: '#a5a9ff' },  /* بنفسجي فاتح — أسفل يمين */
-    { a0: 184, a1: 266, col: '#3ddc97' },  /* أخضر — أسفل يسار */
-    { a0: 274, a1: 356, col: '#ff4d6d' }   /* وردي — أعلى يسار */
+    { a0: gap/2,        a1: 90 - gap/2,  col: '#4b50df' },
+    { a0: 90 + gap/2,   a1: 180 - gap/2, col: '#a5a9ff' },
+    { a0: 180 + gap/2,  a1: 270 - gap/2, col: '#3ddc97' },
+    { a0: 270 + gap/2,  a1: 360 - gap/2, col: '#ff4d6d' }
   ];
-  x.lineCap = 'butt';
-  x.lineWidth = lw;
+  x.lineWidth = lw; x.lineCap = 'butt';
   segs.forEach(sg => {
-    x.beginPath();
-    x.strokeStyle = sg.col;
-    x.arc(cx, cy, R, (sg.a0 - 90) * Math.PI / 180, (sg.a1 - 90) * Math.PI / 180);
+    x.beginPath(); x.strokeStyle = sg.col;
+    x.arc(cx, cy, R, (sg.a0 - 90) * Math.PI/180, (sg.a1 - 90) * Math.PI/180);
     x.stroke();
   });
 
-  /* الدائرة البيضاء الوسطى */
   x.beginPath(); x.fillStyle = '#ffffff';
-  x.arc(cx, cy, 78, 0, Math.PI * 2); x.fill();
+  x.arc(cx, cy, 78, 0, Math.PI*2); x.fill();
 
-  /* كيس النقود */
-  x.font = '84px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
-  x.textAlign = 'center'; x.textBaseline = 'middle';
-  try { x.fillText('💰', cx, cy + 6); } catch(e){}
+  drawMoneyBag(x, cx, cy + 4, 88);
 
-  /* الدائرة الخضراء أعلى اليمين + سهم أسود */
+  const gx = 400, gy = 108, gr = 56;
   x.beginPath(); x.fillStyle = '#3ddc97';
-  x.arc(400, 108, 56, 0, Math.PI * 2); x.fill();
-  x.strokeStyle = '#0a0a0c'; x.lineWidth = 14; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.arc(gx, gy, gr, 0, Math.PI*2); x.fill();
+  x.strokeStyle = '#0a0a0c'; x.lineWidth = 13; x.lineCap = 'round'; x.lineJoin = 'round';
   x.beginPath();
-  x.moveTo(400, 138); x.lineTo(400, 78);
-  x.moveTo(374, 104); x.lineTo(400, 76); x.lineTo(426, 104);
+  x.moveTo(gx, gy + 26); x.lineTo(gx, gy - 26);
+  x.moveTo(gx - 22, gy - 6); x.lineTo(gx, gy - 28); x.lineTo(gx + 22, gy - 6);
   x.stroke();
 
   return c.toDataURL('image/png');
 }
+function drawMoneyBag(ctx, cx, cy, size){
+  const s = size / 100;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(s, s);
 
-function initPWA(){
+  const g = ctx.createRadialGradient(-8, -4, 4, 0, 14, 52);
+  g.addColorStop(0, '#ffe066');
+  g.addColorStop(0.45, '#f7b52c');
+  g.addColorStop(1, '#c97a10');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-26, -18);
+  ctx.bezierCurveTo(-42, -4, -44, 26, -20, 38);
+  ctx.bezierCurveTo(-8, 44, 8, 44, 20, 38);
+  ctx.bezierCurveTo(44, 26, 42, -4, 26, -18);
+  ctx.bezierCurveTo(18, -24, 14, -26, 12, -30);
+  ctx.lineTo(-12, -30);
+  ctx.bezierCurveTo(-14, -26, -18, -24, -26, -18);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#b87503';
+  ctx.beginPath();
+  ctx.ellipse(0, -30, 14, 4, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = '#e89a1c';
+  ctx.beginPath();
+  ctx.moveTo(-13, -30);
+  ctx.bezierCurveTo(-18, -40, -8, -46, -4, -42);
+  ctx.bezierCurveTo(-2, -46, 4, -46, 6, -42);
+  ctx.bezierCurveTo(10, -46, 18, -40, 13, -30);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#8b5a00';
+  ctx.font = 'bold 34px Georgia, "Times New Roman", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('$', 0, 6);
+
+  ctx.restore();
+}
+function applyAppIcon(){
   try {
-    /* الأيقونات */
-    const icon192 = drawIcon(192);
-    const icon512 = drawIcon(512);
-    const icon180 = drawIcon(180);
-    const icon64  = drawIcon(64);
-
-    const fav = document.createElement('link');
-    fav.rel = 'icon'; fav.type = 'image/png'; fav.href = icon64;
-    document.head.appendChild(fav);
-
-    const at = document.createElement('link');
-    at.rel = 'apple-touch-icon'; at.href = icon180;
-    document.head.appendChild(at);
-
-    /* manifest (يُبنى في الذاكرة) */
+    const src64  = drawIcon(64);
+    const src180 = drawIcon(180);
+    const src192 = drawIcon(192);
+    const src512 = drawIcon(512);
+    let fav = document.querySelector('link[rel="icon"]');
+    if(!fav){ fav = document.createElement('link'); fav.rel = 'icon'; document.head.appendChild(fav); }
+    fav.type = 'image/png'; fav.href = src64;
+    let at = document.querySelector('link[rel="apple-touch-icon"]');
+    if(!at){ at = document.createElement('link'); at.rel = 'apple-touch-icon'; document.head.appendChild(at); }
+    at.href = src180;
     const startUrl = location.href.split('#')[0];
     const manifest = {
       name: 'OSAMA — إدارة المالية والحياة',
@@ -2069,40 +2266,74 @@ function initPWA(){
       background_color: '#0b0b0d',
       theme_color: '#0b0b0d',
       icons: [
-        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        { src: src192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: src512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: src512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
       ]
     };
     const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('link');
-    link.rel = 'manifest'; link.href = url;
-    document.head.appendChild(link);
-
-    /* Service Worker (يعمل فقط عند الفتح عبر http/https) */
-    if('serviceWorker' in navigator && location.protocol.startsWith('http')){
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-    /* زر التثبيت */
-    window.addEventListener('beforeinstallprompt', e => {
-      e.preventDefault();
-      window.__deferredPrompt = e;
-      if(ui.route === 'settings') render();
+    let ml = document.querySelector('link[rel="manifest"]');
+    if(!ml){ ml = document.createElement('link'); ml.rel = 'manifest'; document.head.appendChild(ml); }
+    if(ml._blobUrl) URL.revokeObjectURL(ml._blobUrl);
+    ml._blobUrl = url;
+    ml.href = url;
+  } catch(e){}
+}
+function initPWA(){
+  applyAppIcon();
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
-    window.addEventListener('appinstalled', () => {
-      window.__deferredPrompt = null;
-      toast('تم تثبيت التطبيق بنجاح');
-      if(ui.route === 'settings') render();
-    });
-  } catch(err){}
+  }
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    window.__deferredPrompt = e;
+    if(ui.route === 'settings') render();
+  });
+  window.addEventListener('appinstalled', () => {
+    window.__deferredPrompt = null;
+    toast('تم تثبيت التطبيق بنجاح');
+    if(ui.route === 'settings') render();
+  });
 }
 
 /* ============================================================
-   BOOT — لا بيانات تجريبية، بداية نظيفة تماماً
+   Widget Bridge (Capacitor)
+   ============================================================ */
+function updateNativeWidget(){
+  try {
+    if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.OsamaWidget){
+      const cid = currentCycleId();
+      const remaining = cycleRemaining(cid);
+      window.Capacitor.Plugins.OsamaWidget.updateRemaining({
+        remaining: remaining,
+        monthLabel: cycleLabel(cid)
+      });
+    }
+  } catch(e){}
+}
+window.__osamaHandleRoute = function(route){
+  if(route === 'add-expense'){
+    openModal('إضافة مصروف', expenseForm(), { submit:'حفظ المصروف' });
+  } else if(route === 'add-income'){
+    openModal('إضافة إيراد', incomeForm(), { submit:'حفظ الإيراد' });
+  }
+};
+function checkPendingWidgetRoute(){
+  try {
+    if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.OsamaWidget){
+      window.Capacitor.Plugins.OsamaWidget.getPendingRoute().then(res => {
+        if(res && res.route){ window.__osamaHandleRoute(res.route); }
+      }).catch(() => {});
+    }
+  } catch(e){}
+}
+window.addEventListener('load', () => { setTimeout(checkPendingWidgetRoute, 300); });
+
+/* ============================================================
+   BOOT
    ============================================================ */
 (function boot(){
   applyTheme();
@@ -2111,7 +2342,7 @@ function initPWA(){
   });
   Store.resetTimer();
   save();
-  startMonthTracking();
+  startCycleTracking();
   render();
   initPWA();
 })();
