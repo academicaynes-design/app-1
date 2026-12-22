@@ -1,0 +1,8 @@
+"widgets": [
+  {
+    "name": "OSAMA سريع",
+    "tag": "quick",
+    "template": "./widgets/quick.html",
+    "sizes": [{ "w": 2, "h": 2 }]
+  }
+]
