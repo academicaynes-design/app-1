@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f7fb">
+<meta name="theme-color" content="#0b1120">
 <meta name="description" content="OSAMA — إدارة المالية الشخصية والحياة اليومية بالريال العماني">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,6 +13,64 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="manifest" id="manifestLink">
+<link rel="apple-touch-icon" id="appleTouchIcon">
+<script>
+(function(){
+  function makeIcon(size, maskable){
+    try{
+      var c = document.createElement('canvas');
+      c.width = c.height = size;
+      var ctx = c.getContext('2d');
+      var g = ctx.createLinearGradient(0,0,size,size);
+      g.addColorStop(0,'#2563eb'); g.addColorStop(1,'#1e40af');
+      ctx.fillStyle = g;
+      ctx.fillRect(0,0,size,size);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 ' + Math.round(size * (maskable ? 0.34 : 0.46)) + 'px "IBM Plex Sans Arabic", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('O', size/2, size/2 + size*0.02);
+      return c.toDataURL('image/png');
+    }catch(e){ return ''; }
+  }
+  var icon192 = makeIcon(192, false);
+  var icon512 = makeIcon(512, false);
+  var mask512 = makeIcon(512, true);
+  var icon180 = makeIcon(180, false);
+  var startUrl = location.href.split('#')[0];
+  var scopeUrl = new URL('./', location.href).href;
+  var manifest = {
+    id: startUrl,
+    name: 'OSAMA — إدارة المالية والحياة',
+    short_name: 'OSAMA',
+    description: 'إدارة المالية الشخصية والحياة اليومية بالريال العماني',
+    lang: 'ar',
+    dir: 'rtl',
+    start_url: startUrl,
+    scope: scopeUrl,
+    display: 'standalone',
+    display_override: ['standalone','minimal-ui'],
+    orientation: 'portrait',
+    background_color: '#0b1120',
+    theme_color: '#0b1120',
+    icons: [
+      { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: mask512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    ]
+  };
+  try{
+    var blob = new Blob([JSON.stringify(manifest)], { type:'application/manifest+json' });
+    var url = URL.createObjectURL(blob);
+    var link = document.getElementById('manifestLink');
+    if(link) link.href = url;
+    window.__osamaManifestURL = url;
+  }catch(e){}
+  var apple = document.getElementById('appleTouchIcon');
+  if(apple && icon180) apple.href = icon180;
+})();
+</script>
 <style>
 :root{
   --bg:#f5f7fb;--surface:#fff;--sidebar:#fff;--input:#eef2f8;
@@ -108,7 +166,6 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 .page-sub{color:var(--muted);font-size:.85rem;margin:4px 0 0}
 .head-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 
-/* حفظ / مؤشر التخزين */
 .save-indicator{
   display:inline-flex;align-items:center;gap:6px;
   font-size:.75rem;font-weight:500;padding:5px 11px;border-radius:999px;
@@ -124,7 +181,6 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 .save-indicator.error .dot{background:var(--expense)}
 @keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.25}}
 
-/* ترويسة الهاتف الجديدة */
 .home-controls{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
 .month-nav{
   display:flex;gap:6px;align-items:center;flex-wrap:nowrap;
@@ -361,7 +417,6 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
   .modal-foot{position:sticky;bottom:0;background:var(--surface)}
 }
 
-/* ============ الشريط السفلي الزجاجي القابل للتمرير (بدون المزيد) ============ */
 .tabbar{
   display:none;position:fixed;bottom:0;inset-inline:0;
   background:var(--sidebar);border-top:1px solid var(--border);z-index:100;
@@ -403,22 +458,24 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
     -webkit-overflow-scrolling:touch;
     scroll-snap-type:x proximity;
     overscroll-behavior-x:contain;
+    touch-action:pan-x;
   }
   .tabbar::-webkit-scrollbar{display:none}
   .tab{
     flex:0 0 auto;
-    min-width:64px;
+    min-width:66px;
     font-size:.72rem;
     border-radius:16px;
     scroll-snap-align:center;
     padding:6px 10px;
+    white-space:nowrap;
   }
   .tab.active{
     color:#fff;
     background:linear-gradient(135deg,rgba(37,99,235,.94),rgba(29,78,216,.94));
     box-shadow:0 6px 16px rgba(37,99,235,.38)
   }
-  .main{padding:14px 14px calc(118px + env(safe-area-inset-bottom))}
+  .main{padding:14px 14px calc(124px + env(safe-area-inset-bottom))}
   .page-head{margin-bottom:12px}
   .page-title{font-size:1.35rem}
   .page-sub{font-size:.78rem}
@@ -427,11 +484,10 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
   .card{padding:14px}
 }
 
-/* ============ زر FAB العائم والنوافذ السريعة ============ */
 .fab-wrap{
   position:fixed;
   inset-inline-start:16px;
-  bottom:calc(92px + env(safe-area-inset-bottom));
+  bottom:calc(100px + env(safe-area-inset-bottom));
   z-index:160;
   display:flex;flex-direction:column;align-items:center;gap:10px;
   pointer-events:none;
@@ -480,28 +536,15 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
   .fab-wrap{inset-inline-start:26px;bottom:26px}
 }
 
-/* أزرار اختيار ودجات لوحة التحكم */
 .widget-row{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:10px 0;border-bottom:1px solid var(--border)
 }
 .widget-row:last-child{border-bottom:none}
 .widget-row .w-actions{display:flex;gap:4px;align-items:center}
-.switch{
-  width:44px;height:24px;border-radius:999px;border:none;cursor:pointer;
-  background:var(--border);position:relative;transition:background .2s
-}
-.switch::after{
-  content:"";position:absolute;top:3px;inset-inline-start:3px;
-  width:18px;height:18px;border-radius:50%;background:#fff;
-  transition:transform .2s ease
-}
-.switch.on{background:var(--primary)}
-.switch.on::after{transform:translateX(-20px)}
-html[dir="ltr"] .switch.on::after{transform:translateX(20px)}
 
 .toast{
-  position:fixed;bottom:calc(88px + env(safe-area-inset-bottom));
+  position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));
   left:50%;transform:translateX(-50%) translateY(20px);
   background:var(--text);color:var(--bg);padding:10px 20px;
   border-radius:999px;font-size:.86rem;font-weight:500;
@@ -536,7 +579,6 @@ html[dir="ltr"] .switch.on::after{transform:translateX(20px)}
 
 <nav class="tabbar" id="tabbar" aria-label="التنقل السفلي"></nav>
 
-<!-- Floating Quick Actions -->
 <div class="fab-wrap" id="fabWrap">
   <div class="fab-actions" id="fabActions">
     <button type="button" class="fab-action income" data-action="fab-income">
@@ -579,10 +621,10 @@ const todayISO = () => ymd(new Date());
 const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function fmtDate(iso){if(!iso)return '—';const [y,m,d]=iso.split('-');return `${+d} ${MONTHS_AR[(+m)-1]} ${y}`;}
 function fmtDT(ts){const d=new Date(ts);return `${ymd(d)} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
+function isStandalone(){
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+}
 
-/* ============================================================
-   حفظ مؤشر الحالة
-   ============================================================ */
 let saveStatusTimer = null;
 function setSaveStatus(state, text){
   const el = document.getElementById('saveStatus');
@@ -711,7 +753,6 @@ const Store = (() => {
     }).catch(() => {});
   }
 
-  /* تحميل متزامن (localStorage) للبدء السريع */
   function loadSync(){
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch { return null; }
@@ -721,19 +762,11 @@ const Store = (() => {
     return migrate(d);
   }
 
-  /* تحميل غير متزامن (IndexedDB) مع الترحيل */
   function loadAsync(){
     return idbGet('state').then(idbData => {
       if(idbData && typeof idbData === 'object'){
-        const migrated = migrate(idbData);
-        /* إن كان localStorage يحتوي بيانات أحدث/أغنى ولم يُرحّل بعد */
-        const local = loadSync();
-        if(local && Array.isArray(local.tx) && local.tx.length > (migrated.tx ? migrated.tx.length : 0)){
-          return migrated;
-        }
-        return migrated;
+        return migrate(idbData);
       }
-      /* IndexedDB فارغ: نرحّل من localStorage */
       const local = loadSync();
       if(local){
         idbSet('state', local).catch(() => {});
@@ -767,10 +800,22 @@ const Store = (() => {
       d.settings.widgets = defaultWidgets();
     } else {
       const dw = defaultWidgets();
-      for(const k in dw){ if(!(k in d.settings.widgets)) d.settings.widgets[k] = dw[k]; }
-      if(!Array.isArray(d.settings.widgets.order) || !d.settings.widgets.order.length){
-        d.settings.widgets.order = dw.order;
+      const w = d.settings.widgets;
+      for(const k in dw){ if(!(k in w)) w[k] = dw[k]; }
+      if('showMonthExpense' in w){ if(!('showExpense' in w)) w.showExpense = w.showMonthExpense; delete w.showMonthExpense; }
+      if('showBalance' in w) delete w.showBalance;
+      if('showMonthIncome' in w) delete w.showMonthIncome;
+      const valid = ['kpi','quick','charts','recent','goals'];
+      if(!Array.isArray(w.order) || !w.order.length) w.order = dw.order.slice();
+      else {
+        w.order = w.order.filter(k => valid.includes(k));
+        valid.forEach(k => { if(!w.order.includes(k)) w.order.push(k); });
       }
+      if(typeof w.showExpense !== 'boolean') w.showExpense = true;
+      if(typeof w.showRemaining !== 'boolean') w.showRemaining = true;
+      if(typeof w.showCharts !== 'boolean') w.showCharts = true;
+      if(typeof w.showRecent !== 'boolean') w.showRecent = true;
+      if(typeof w.showGoals !== 'boolean') w.showGoals = true;
     }
     d.version = VERSION;
     return d;
@@ -800,7 +845,7 @@ const Store = (() => {
     return saveChain;
   }
 
-  function save(d, reason){
+  function save(d){
     if(!d) return false;
     setSaveStatus('saving', 'جاري الحفظ…');
     const localOk = saveLocal(d);
@@ -850,11 +895,9 @@ const Store = (() => {
       txCount: Array.isArray(data.tx) ? data.tx.length : 0,
       data
     };
-    /* نسخة IndexedDB */
     if(idbAvailable){
       idbAddBackup(rec).then(() => pruneIDBBackups()).catch(() => {});
     }
-    /* نسخة localStorage للتوافق */
     try {
       localStorage.setItem(BACKUP_PREFIX + ts, JSON.stringify(data));
       pruneBackups(MAX_BACKUPS);
@@ -869,7 +912,6 @@ const Store = (() => {
     } catch {}
   }
 
-  /* قائمة نسخ مدمجة (IDB + localStorage) */
   function listBackupsAsync(){
     return idbListBackups().then(idbArr => {
       const map = new Map();
@@ -892,9 +934,7 @@ const Store = (() => {
         });
       } catch {}
       return [...map.values()].sort((a,b) => b.ts - a.ts);
-    }).catch(() => {
-      return listBackupsSync();
-    });
+    }).catch(() => listBackupsSync());
   }
 
   function listBackupsSync(){
@@ -1062,14 +1102,21 @@ const Store = (() => {
 
 function defaultWidgets(){
   return {
-    showBalance: true,
-    showMonthIncome: true,
-    showMonthExpense: true,
+    showExpense: true,
+    showRemaining: true,
     showCharts: true,
     showRecent: true,
     showGoals: true,
     order: ['kpi','quick','charts','recent','goals']
   };
+}
+
+function getWidgets(){
+  const w = (S.settings && S.settings.widgets) || defaultWidgets();
+  const dw = defaultWidgets();
+  const merged = Object.assign({}, dw, w);
+  if(!Array.isArray(merged.order) || !merged.order.length) merged.order = dw.order.slice();
+  return merged;
 }
 
 function defaultState(){
@@ -1283,7 +1330,6 @@ const NAV = [
   { k:'settings', t:'الإعدادات', i:'⚙' }
 ];
 
-/* الشريط السفلي: جميع الصفحات قابلة للتمرير أفقياً — بدون زر المزيد */
 const TABBAR = [
   { k:'home', t:'الرئيسية', i:'▦' },
   { k:'transactions', t:'المعاملات', i:'⇄' },
@@ -1356,7 +1402,7 @@ function lineChart(labels, series, height){
     const linePts = pts.join(' ');
     const baseY = (P.t + ih).toFixed(1);
     const firstX = X(0).toFixed(1), lastX = X(s.data.length-1).toFixed(1);
-    const grad = idx === 0 ? 'url(#incGrad)' : 'url(#expGrad)';
+    const grad = s.grad || (idx === 0 ? 'url(#incGrad)' : 'url(#expGrad)');
     paths += `<polygon points="${firstX},${baseY} ${linePts} ${lastX},${baseY}" fill="${grad}"/>`;
     paths += `<polyline points="${linePts}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" opacity="0.95"/>`;
     const lastY = Y(s.data[s.data.length-1]);
@@ -1696,9 +1742,9 @@ document.addEventListener('click', e => {
     const dp = window.__deferredPrompt;
     if(dp){
       dp.prompt();
-      dp.userChoice.then(() => { window.__deferredPrompt = null; if(ui.route === 'settings') render(); });
+      dp.userChoice.then(() => { window.__deferredPrompt = null; if(ui.route === 'settings' || ui.route === 'home') render(); });
     } else {
-      toast('استخدم قائمة المتصفح: تثبيت التطبيق / إضافة إلى الشاشة الرئيسية');
+      toast('من قائمة المتصفح: تثبيت التطبيق / إضافة إلى الشاشة الرئيسية');
     }
     return;
   }
@@ -1951,7 +1997,6 @@ document.addEventListener('click', e => {
     return;
   }
 
-  /* ودجات لوحة التحكم */
   if(a === 'widget-toggle'){
     const key = el.dataset.key;
     if(!S.settings.widgets) S.settings.widgets = defaultWidgets();
@@ -1961,14 +2006,14 @@ document.addEventListener('click', e => {
   if(a === 'widget-move'){
     const key = el.dataset.key;
     const dir = parseInt(el.dataset.dir, 10) || 0;
-    const w = S.settings.widgets || defaultWidgets();
+    const w = getWidgets();
     const arr = w.order.slice();
     const idx = arr.indexOf(key);
     if(idx >= 0){
       const ni = clamp(idx + dir, 0, arr.length - 1);
       if(ni !== idx){
         [arr[idx], arr[ni]] = [arr[ni], arr[idx]];
-        w.order = arr;
+        S.settings.widgets = Object.assign({}, w, { order: arr });
         save(); render();
       }
     }
@@ -2152,15 +2197,13 @@ function goalCard(g){
 }
 
 /* ============================================================
-   VIEW: HOME
+   VIEW: HOME — بدون دخل شهري، فقط المصروف + المتبقي
    ============================================================ */
 function viewHome(){
   const cid = ui.cycle || currentCycleId();
   const r = cycleRange(cid);
   const expC = cycleTx(cid, 'expense');
-  const incC = cycleTx(cid, 'income');
   const totalExp = sum(expC.map(t => t.amount));
-  const totalIncCycle = sum(incC.map(t => t.amount));
   const dep = cycleSavingsDeposits(cid);
   const wd = cycleSavingsWithdrawals(cid);
   const remaining = cycleRemaining(cid);
@@ -2169,7 +2212,7 @@ function viewHome(){
   const greet = hour < 12 ? 'صباح الخير' : 'مساء الخير';
   const isCurrent = cid === currentCycleId();
   const custom = isCustomCycle();
-  const w = (S.settings && S.settings.widgets) || defaultWidgets();
+  const w = getWidgets();
 
   const days = [], dayLabels = [];
   for(let i = 0; i < r.days; i++){
@@ -2178,16 +2221,14 @@ function viewHome(){
     days.push(ymd(d));
     dayLabels.push(String(d.getDate()));
   }
-  let ci = 0, ce = 0;
-  const incSeries = [], expSeries = [];
+  let ce = 0;
+  const expSeries = [];
   days.forEach(ds => {
-    incC.filter(t => t.date === ds).forEach(t => ci += t.amount);
     expC.filter(t => t.date === ds).forEach(t => ce += t.amount);
-    incSeries.push(round3(ci)); expSeries.push(round3(ce));
+    expSeries.push(round3(ce));
   });
   const lineSVG = lineChart(dayLabels, [
-    { data: incSeries, color: 'var(--income)' },
-    { data: expSeries, color: 'var(--expense)' }
+    { data: expSeries, color: 'var(--expense)', grad: 'url(#expGrad)' }
   ], 200);
 
   const catMap = new Map();
@@ -2217,27 +2258,20 @@ function viewHome(){
     note += ' — ' + parts.join(' · ');
   }
 
-  /* بناء الأقسام حسب الترتيب والإظهار */
   const sections = {};
-  const balToggles = (w.showBalance !== false) + (w.showMonthIncome !== false) + (w.showMonthExpense !== false);
-  sections.kpi = `
-  <div class="kpi-grid ${balToggles >= 3 ? 'cols-3' : ''}">
-    ${w.showBalance !== false ? `<div class="kpi">
-      <span class="kpi-label">الرصيد المتاح</span>
-      <div class="kpi-val ${availableBalance() >= 0 ? 'pos' : 'neg'}">${fmtM(availableBalance())}</div>
-      <div class="kpi-note">افتتاحي + دخل − مصروفات</div>
-    </div>` : ''}
-    ${w.showMonthExpense !== false ? `<div class="kpi expense-kpi">
-      <span class="kpi-label">مصروفات ${cycleLabel(cid)}</span>
+  sections.kpi = (w.showExpense !== false || w.showRemaining !== false) ? `
+  <div class="kpi-grid">
+    ${w.showExpense !== false ? `<div class="kpi expense-kpi">
+      <span class="kpi-label">إجمالي المصروفات — ${cycleLabel(cid)}</span>
       <div class="kpi-val expense">${fmtM(totalExp)}</div>
       <div class="kpi-note">${expC.length} معاملة مصروف</div>
     </div>` : ''}
-    ${w.showMonthIncome !== false ? `<div class="kpi income-kpi">
-      <span class="kpi-label">دخل ${cycleLabel(cid)}</span>
-      <div class="kpi-val income">${fmtM(totalIncCycle)}</div>
-      <div class="kpi-note">${custom ? 'المتبقي للدورة' : 'المتبقي الشهري'}: ${fmtM(remaining)} · ${note}</div>
+    ${w.showRemaining !== false ? `<div class="kpi">
+      <span class="kpi-label">${custom ? 'المتبقي للدورة' : 'المتبقي الشهري'}</span>
+      <div class="kpi-val ${remaining >= 0 ? 'pos' : 'neg'}">${fmtM(remaining)}</div>
+      <div class="kpi-note">${note}</div>
     </div>` : ''}
-  </div>`;
+  </div>` : '';
 
   sections.quick = `
   <div class="quick-grid">
@@ -2249,7 +2283,7 @@ function viewHome(){
   <div class="grid-2">
     <div class="card">
       <div class="card-head">
-        <div class="card-title">الأداء المالي ${custom ? 'للدورة' : 'الشهري'} <small>— تراكمي</small></div>
+        <div class="card-title">المصروفات التراكمية <small>— ${custom ? 'للدورة' : 'للشهر'}</small></div>
         <div class="score-badge ${scoreObj.cls}" title="مؤشر الأداء المالي">
           <span class="score-dot" style="background:${scoreObj.color}"></span>
           <span>مستوى Score ${scoreObj.score}</span>
@@ -2258,7 +2292,6 @@ function viewHome(){
       </div>
       ${lineSVG}
       <div style="display:flex;gap:14px;font-size:.78rem;margin-top:8px;justify-content:flex-end">
-        <span style="color:var(--income)">■ الدخل</span>
         <span style="color:var(--expense)">■ المصروفات</span>
       </div>
     </div>
@@ -2322,6 +2355,7 @@ function viewHome(){
     </div>
     <div class="head-actions">
       <span class="save-indicator" id="saveStatus"><span class="dot"></span><span class="txt">محفوظ محلياً</span></span>
+      ${(!isStandalone() && window.__deferredPrompt) ? `<button class="btn sm primary" data-action="install-app">تثبيت التطبيق</button>` : ''}
       <button class="btn icon ghost" data-action="theme" title="تبديل الثيم">${themeIcon()}</button>
     </div>
   </div>
@@ -2474,7 +2508,7 @@ function viewGoals(){
 }
 
 /* ============================================================
-   VIEW: SAVINGS (مستقل تماماً عن مصروفات الشهر)
+   VIEW: SAVINGS — مستقل عن مصروفات الشهر
    ============================================================ */
 function viewSavings(){
   const balance = savingsBalance();
@@ -2874,27 +2908,29 @@ function viewSettings(){
   const theme = S.settings.theme || 'auto';
   const info = Store.info();
   const backups = Store.listBackupsSync();
-  const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const standalone = isStandalone();
   const canPrompt = !!window.__deferredPrompt;
   const sd = cycleStartDay();
   const curCid = currentCycleId();
-  const w = S.settings.widgets || defaultWidgets();
+  const w = getWidgets();
+  const swActive = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 
   const widgetLabels = {
-    kpi: 'بطاقات الأرصدة والملخص الشهري',
+    kpi: 'بطاقات الملخص (المصروفات + المتبقي)',
     quick: 'الأزرار السريعة (ادخار + هدف)',
-    charts: 'مخططات الأداء والتوزيع + Score',
+    charts: 'المخططات + Score',
     recent: 'أحدث المعاملات',
     goals: 'الأهداف النشطة'
   };
 
   const installCard = `
   <div class="card" style="margin-bottom:14px">
-    <div class="card-head"><div class="card-title">تثبيت التطبيق والعمل دون اتصال</div></div>
+    <div class="card-head"><div class="card-title">تثبيت التطبيق كتطبيق مستقل</div></div>
     <p class="small muted" style="margin:0 0 12px">
-      GitHub Pages استضافة ثابتة: البيانات تُحفظ داخل متصفح جهازك (IndexedDB + localStorage) ولا تُرفع تلقائياً إلى GitHub ولا تتزامن بين الأجهزة إلا عبر تصدير/استيراد نسخة احتياطية.
+      التطبيق يعمل الآن كـ PWA: Manifest + Service Worker. على GitHub Pages (HTTPS) سيظهر خيار «تثبيت التطبيق».
+      البيانات تبقى داخل متصفح جهازك ولا تُرفع إلى GitHub.
     </p>
-    ${isStandalone
+    ${standalone
       ? `<div class="pill">✓ التطبيق مثبّت ويعمل حالياً كتطبيق مستقل</div>`
       : canPrompt
         ? `<button class="btn primary" data-action="install-app">تثبيت التطبيق الآن</button>`
@@ -2903,6 +2939,11 @@ function viewSettings(){
              <div><b>آيفون (Safari):</b> زر المشاركة ⬆ ← «إضافة إلى الشاشة الرئيسية»</div>
              <div><b>كمبيوتر (Chrome/Edge):</b> أيقونة التثبيت في شريط العنوان ← «تثبيت OSAMA»</div>
            </div>`}
+    <div class="row-sub" style="margin-top:10px">
+      <span class="tag">Manifest: ${window.__osamaManifestURL ? 'مُحمّل' : 'غير مُحمّل'}</span>
+      <span class="tag">Service Worker: ${swActive ? 'مُفعّل' : 'غير مُفعّل'}</span>
+    </div>
+    ${(!swActive) ? `<div class="hint" style="margin-top:8px;color:var(--expense)">تأكد من وجود ملف sw.js بجانب index.html ومن فتح الموقع عبر HTTPS (GitHub Pages).</div>` : ''}
   </div>`;
 
   const cycleCard = `
@@ -2929,10 +2970,9 @@ function viewSettings(){
   <div class="card" style="margin-bottom:14px">
     <div class="card-head"><div class="card-title">ودجات لوحة التحكم — إظهار وترتيب</div></div>
     <div class="chips" style="margin-bottom:10px">
-      <button class="chip ${w.showBalance !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showBalance">الرصيد المتاح</button>
-      <button class="chip ${w.showMonthIncome !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showMonthIncome">دخل الفترة</button>
-      <button class="chip ${w.showMonthExpense !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showMonthExpense">مصروفات الفترة</button>
-      <button class="chip ${w.showCharts !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showCharts">المخططات و Score</button>
+      <button class="chip ${w.showExpense !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showExpense">بطاقة المصروفات</button>
+      <button class="chip ${w.showRemaining !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showRemaining">بطاقة المتبقي</button>
+      <button class="chip ${w.showCharts !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showCharts">المخططات + Score</button>
       <button class="chip ${w.showRecent !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showRecent">أحدث المعاملات</button>
       <button class="chip ${w.showGoals !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showGoals">الأهداف النشطة</button>
     </div>
@@ -3096,32 +3136,48 @@ function render(){
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   window.__deferredPrompt = e;
+  if(ui.route === 'home' || ui.route === 'settings') render();
+});
+window.addEventListener('appinstalled', () => {
+  window.__deferredPrompt = null;
+  if(ui.route === 'home' || ui.route === 'settings') render();
+  toast('تم تثبيت التطبيق بنجاح');
 });
 
-/* Boot */
+function registerServiceWorker(){
+  if(!('serviceWorker' in navigator)) return;
+  if(location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+  navigator.serviceWorker.register('./sw.js').then(reg => {
+    window.__swReg = reg;
+    if(ui.route === 'settings') render();
+  }).catch(err => {
+    console.warn('SW registration failed:', err);
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(ui.route === 'settings') render();
+  });
+}
+
 (function init(){
   try {
     applyTheme();
     render();
     startCycleTracking();
+    registerServiceWorker();
 
-    /* تحميل IndexedDB غير المتزامن وترحيل البيانات دون استبدال البيانات الصالحة */
     Store.loadAsync().then(asyncData => {
       if(asyncData && typeof asyncData === 'object'){
         const localCount = (S && S.tx) ? S.tx.length : 0;
         const asyncCount = asyncData.tx ? asyncData.tx.length : 0;
-        if(asyncData && (asyncCount > localCount || !Store.loadSync())){
+        if(asyncCount > localCount || !Store.loadSync()){
           S = asyncData;
           applyTheme();
           render();
         }
       } else {
-        /* رحّل البيانات الحالية إلى IDB */
         Store.save(S);
       }
-      if(ui.route === 'settings'){
-        refreshBackupsUI();
-      }
+      if(ui.route === 'settings') refreshBackupsUI();
     }).catch(() => {});
   } catch(err){
     console.error('Init error:', err);
