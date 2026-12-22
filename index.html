@@ -3,11 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f3f1ec">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="description" content="OSAMA — إدارة المالية الشخصية والحياة اليومية بالريال العماني">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OSAMA">
 <title>OSAMA — إدارة المالية والحياة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- 🔒 توصية: إضافة integrity + crossorigin لحماية SRI (يتطلب حساب hash) -->
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f1ec;--surface:#ffffff;--sidebar:#ffffff;--input:#f3f1ec;--text:#1c1c1a;--muted:#7a776f;--border:#e4e0d6;--primary:#e4f222;--primary-text:#1c1c1a;--income:#2e7d4f;--expense:#c2452f;--radius:12px;--btn-r:10px;--sheet-r:12px;--d1:#1c1c1a;--d2:#e4f222;--d3:#a8a496;--d4:#5c5a52;--d5:#c9c5b8;--d6:#8a867b;--d7:#d9d5c9}
@@ -135,11 +139,8 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
 .small{font-size:.82rem}
 .mono{font-variant-numeric:tabular-nums}
 .section-title{font-size:.85rem;color:var(--muted);margin:0 0 10px;font-weight:500}
-.stat-line{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:.88rem}
-.stat-line:last-child{border-bottom:none}
-.stat-line b{font-weight:500}
 .pill{display:inline-flex;align-items:center;gap:5px;background:var(--input);border-radius:999px;padding:4px 12px;font-size:.78rem;color:var(--muted)}
-.month-nav{display:flex;gap:6px;align-items:center}
+.month-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -169,7 +170,7 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
 "use strict";
 /* ============================================================
    OSAMA — Personal Finance & Life Management
-   OMR (ر.ع) · 3 decimals · RTL · localStorage
+   PWA · OMR (ر.ع) · 3 decimals · RTL · localStorage
    ============================================================ */
 
 /* ---------- Helpers ---------- */
@@ -193,15 +194,14 @@ const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو
 const monthLabel = ym => {const [y,m]=ym.split('-');return MONTHS_AR[(+m)-1]+' '+y;};
 function fmtDate(iso){if(!iso)return '—';const [y,m,d]=iso.split('-');return `${+d} ${MONTHS_AR[(+m)-1]} ${y}`;}
 function fmtDT(ts){const d=new Date(ts);return `${ymd(d)} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
-function daysAgo(n){const d=new Date();d.setDate(d.getDate()-n);return ymd(d);}
 
 /* ============================================================
-   STORAGE SYSTEM
+   STORAGE SYSTEM — مفتاح جديد v3 = بداية نظيفة تماماً
    ============================================================ */
 const Store = (() => {
-  const KEY = 'osama_pf_v1';
-  const BACKUP_PREFIX = 'osama_pf_bak_';
-  const VERSION = 2;
+  const KEY = 'osama_pf_v3';
+  const BACKUP_PREFIX = 'osama_pf_bak_v3_';
+  const VERSION = 3;
   const MAX_BACKUPS = 5;
   const SNAP_INTERVAL_MS = 60 * 60 * 1000;
   let lastSnap = 0;
@@ -217,21 +217,22 @@ const Store = (() => {
   }
 
   function migrate(d){
-    if(!d.version) d.version = 1;
-    if(d.version < VERSION){
-      const def = defaultState();
-      for(const k in def){ if(!(k in d)) d[k] = def[k]; }
-      if(!d.savings || typeof d.savings !== 'object') d.savings = { opening:0, moves:[] };
-      if(!Array.isArray(d.savings.moves)) d.savings.moves = [];
-      if(!Array.isArray(d.tx)) d.tx = [];
-      if(!Array.isArray(d.goals)) d.goals = [];
-      if(!Array.isArray(d.accounts)) d.accounts = def.accounts;
-      if(!Array.isArray(d.expCats)) d.expCats = def.expCats;
-      if(!Array.isArray(d.incCats)) d.incCats = def.incCats;
-      if(!d.settings) d.settings = { theme:'auto' };
-      if(!d.seeded && Array.isArray(d.tx) && d.tx.length > 0) d.seeded = true;
-      d.version = VERSION;
-    }
+    const def = defaultState();
+    for(const k in def){ if(!(k in d)) d[k] = def[k]; }
+    if(!d.savings || typeof d.savings !== 'object') d.savings = { opening:0, moves:[] };
+    if(!Array.isArray(d.savings.moves)) d.savings.moves = [];
+    if(!Array.isArray(d.tx)) d.tx = [];
+    if(!Array.isArray(d.goals)) d.goals = [];
+    if(!Array.isArray(d.tasks)) d.tasks = [];
+    if(!Array.isArray(d.projects)) d.projects = [];
+    if(!Array.isArray(d.notes)) d.notes = [];
+    if(!Array.isArray(d.journal)) d.journal = [];
+    if(!Array.isArray(d.activity)) d.activity = [];
+    if(!Array.isArray(d.accounts)) d.accounts = def.accounts;
+    if(!Array.isArray(d.expCats)) d.expCats = def.expCats;
+    if(!Array.isArray(d.incCats)) d.incCats = def.incCats;
+    if(!d.settings) d.settings = { theme:'auto' };
+    d.version = VERSION;
     return d;
   }
 
@@ -240,11 +241,7 @@ const Store = (() => {
     d.version = VERSION;
     let json;
     try { json = JSON.stringify(d); } catch { return false; }
-    /* 🔒 حد أقصى لحجم البيانات المحفوظة (حماية من QuotaExceeded) */
-    if(json.length > 4 * 1024 * 1024){
-      try { console.warn('OSAMA: data too large, backup rotation'); } catch {}
-      pruneBackups(1);
-    }
+    if(json.length > 4 * 1024 * 1024){ pruneBackups(1); }
     try {
       localStorage.setItem(KEY, json);
       maybeSnapshot(json);
@@ -264,7 +261,6 @@ const Store = (() => {
     lastSnap = now;
     snapshot(json);
   }
-
   function snapshot(json){
     if(!json){ try { json = localStorage.getItem(KEY); } catch { return; } }
     if(!json) return;
@@ -273,14 +269,12 @@ const Store = (() => {
       pruneBackups(MAX_BACKUPS);
     } catch {}
   }
-
   function pruneBackups(max){
     try {
       const keys = Object.keys(localStorage).filter(k => k.startsWith(BACKUP_PREFIX)).sort();
       while(keys.length > max) localStorage.removeItem(keys.shift());
     } catch {}
   }
-
   function listBackups(){
     try {
       return Object.keys(localStorage).filter(k => k.startsWith(BACKUP_PREFIX)).sort().reverse().map(k => {
@@ -290,7 +284,6 @@ const Store = (() => {
       });
     } catch { return []; }
   }
-
   function restoreBackup(key){
     try { const raw = localStorage.getItem(key); return raw ? parse(raw) : null; } catch { return null; }
   }
@@ -306,40 +299,23 @@ const Store = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 100);
   }
 
-  /* 🔒 تحقق صارم من ملف الاستيراد — الحماية من Stored XSS وبيانات تالفة */
   function validateImport(d){
     if(!d || typeof d !== 'object') return { ok:false, error:'الملف غير صالح أو تالف' };
     if(!Array.isArray(d.tx)) return { ok:false, error:'لا توجد معاملات صالحة في الملف' };
     if(d.tx.length > 100000) return { ok:false, error:'عدد المعاملات كبير جداً (الحد 100,000)' };
-
     const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
     const ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
     for(let i = 0; i < d.tx.length; i++){
       const t = d.tx[i];
       if(!t || typeof t !== 'object') return { ok:false, error:`معاملة رقم ${i+1} غير صالحة` };
-      if(typeof t.id !== 'string' || !ID_RE.test(t.id))
-        return { ok:false, error:`معاملة رقم ${i+1}: المعرّف مفقود أو يحتوي رموزًا غير مسموحة` };
-      if(typeof t.name !== 'string' || !t.name.trim())
-        return { ok:false, error:`معاملة رقم ${i+1}: الاسم مفقود` };
-      if(typeof t.amount !== 'number' || !isFinite(t.amount) || t.amount < 0)
-        return { ok:false, error:`معاملة رقم ${i+1}: المبلغ غير صالح` };
-      if(t.amount > 1e9)
-        return { ok:false, error:`معاملة رقم ${i+1}: المبلغ كبير جداً` };
-      if(typeof t.date !== 'string' || !DATE_RE.test(t.date))
-        return { ok:false, error:`معاملة رقم ${i+1}: التاريخ غير صالح` };
-      if(t.type !== 'income' && t.type !== 'expense')
-        return { ok:false, error:`معاملة رقم ${i+1}: النوع غير صالح` };
-      if(t.category && typeof t.category !== 'string')
-        return { ok:false, error:`معاملة رقم ${i+1}: التصنيف غير صالح` };
-      if(t.account && typeof t.account !== 'string')
-        return { ok:false, error:`معاملة رقم ${i+1}: الحساب غير صالح` };
-      if(t.note && typeof t.note !== 'string')
-        return { ok:false, error:`معاملة رقم ${i+1}: الملاحظات غير صالحة` };
+      if(typeof t.id !== 'string' || !ID_RE.test(t.id)) return { ok:false, error:`معاملة رقم ${i+1}: المعرّف غير صالح` };
+      if(typeof t.name !== 'string' || !t.name.trim()) return { ok:false, error:`معاملة رقم ${i+1}: الاسم مفقود` };
+      if(typeof t.amount !== 'number' || !isFinite(t.amount) || t.amount < 0 || t.amount > 1e9) return { ok:false, error:`معاملة رقم ${i+1}: المبلغ غير صالح` };
+      if(typeof t.date !== 'string' || !DATE_RE.test(t.date)) return { ok:false, error:`معاملة رقم ${i+1}: التاريخ غير صالح` };
+      if(t.type !== 'income' && t.type !== 'expense') return { ok:false, error:`معاملة رقم ${i+1}: النوع غير صالح` };
     }
     if(d.goals && !Array.isArray(d.goals)) return { ok:false, error:'بيانات الأهداف غير صالحة' };
     if(d.savings && typeof d.savings !== 'object') return { ok:false, error:'بيانات المدخرات غير صالحة' };
-    if(d.savings && d.savings.moves && !Array.isArray(d.savings.moves))
-      return { ok:false, error:'حركات المدخرات غير صالحة' };
     return { ok:true };
   }
 
@@ -361,11 +337,10 @@ const Store = (() => {
            exportJSON, validateImport, clearAll, resetTimer, info, KEY, VERSION, BACKUP_PREFIX };
 })();
 
-/* ---------- State ---------- */
+/* ---------- State — يبدأ فارغاً 100% (صفر بيانات) ---------- */
 function defaultState(){
   return {
     version: Store.VERSION,
-    seeded: false,
     tx: [], goals: [],
     savings: { opening:0, moves:[] },
     tasks: [], projects: [], notes: [], journal: [], activity: [],
@@ -379,49 +354,6 @@ function defaultState(){
 let S = Store.load() || defaultState();
 function save(){ const ok = Store.save(S); if(!ok) toast('تعذر الحفظ — مساحة التخزين ممتلئة'); }
 function log(text){ S.activity.unshift({ id:uid(), ts:Date.now(), text }); if(S.activity.length > 400) S.activity.length = 400; }
-
-/* ---------- Seed ---------- */
-function seed(){
-  if(S.seeded) return;
-  S.seeded = true;
-  const add = (type,name,amount,date,category,account,note) =>
-    S.tx.push({id:uid(),type,name,amount:round3(amount),date,category:category||'',account:account||'',note:note||''});
-  const ex = [
-    ['قهوة',1.2,0,'طعام','نقدي / كاش'],['وجبة غداء',3.5,0,'طعام','بطاقة الدفع'],
-    ['وقود',12,1,'مواصلات','بطاقة الدفع'],['بقالة',18.75,2,'طعام','نقدي / كاش'],
-    ['فاتورة كهرباء',24.3,3,'فواتير','الحساب البنكي'],['قهوة',1.2,4,'طعام','نقدي / كاش'],
-    ['صيانة مكيف',35,5,'صحة','الحساب البنكي'],['مشتريات ملابس',22.4,6,'مشتريات','بطاقة الدفع'],
-    ['وجبة غداء',3.5,7,'طعام','بطاقة الدفع'],['وقود',12,8,'مواصلات','بطاقة الدفع'],
-    ['اشتراك إنترنت',15,9,'فواتير','الحساب البنكي'],['قهوة',1.2,11,'طعام','نقدي / كاش'],
-    ['سوق أسبوعي',27.9,13,'طعام','نقدي / كاش'],['فيلم عائلي',8,15,'ترفيه','بطاقة الدفع'],
-    ['وقود',12,17,'مواصلات','بطاقة الدفع'],['فاتورة ماء',11.6,19,'فواتير','الحساب البنكي'],
-    ['قهوة',1.2,21,'طعام','نقدي / كاش'],['وجبة غداء',3.5,23,'طعام','بطاقة الدفع'],
-    ['مشتريات منزلية',16.3,26,'مشتريات','نقدي / كاش'],['وقود',11.5,29,'مواصلات','بطاقة الدفع']
-  ];
-  ex.forEach(([n,a,d,c,ac]) => add('expense',n,a,daysAgo(d),c,ac));
-  add('income','الراتب الشهري',850,daysAgo(27),'راتب','الحساب البنكي','راتب الشهر');
-  add('income','عمل إضافي',120,daysAgo(12),'عمل إضافي','الحساب البنكي','');
-  add('income','عائد استثمار',32.5,daysAgo(4),'استثمار','الحساب البنكي','');
-  S.goals.push({id:uid(),name:'رحلة سفر',type:'سفر',target:400,monthlyPlan:50,targetDate:'',note:'رحلة عائلية نهاية العام',archived:false});
-  S.goals.push({id:uid(),name:'جهاز جديد',type:'جهاز',target:280,monthlyPlan:35,targetDate:'',note:'',archived:false});
-  S.goals.push({id:uid(),name:'صيانة السيارة',type:'تصليح',target:150,monthlyPlan:25,targetDate:'',note:'',archived:false});
-  S.savings.opening = 100;
-  const g1 = S.goals[0].id, g2 = S.goals[1].id;
-  S.savings.moves.push({id:uid(),type:'deposit',amount:80,date:daysAgo(40),note:'دفعة أولى',goalId:g1});
-  S.savings.moves.push({id:uid(),type:'deposit',amount:50,date:daysAgo(20),note:'',goalId:g1});
-  S.savings.moves.push({id:uid(),type:'deposit',amount:70,date:daysAgo(25),note:'',goalId:g2});
-  S.savings.moves.push({id:uid(),type:'deposit',amount:45,date:daysAgo(8),note:'إيداع عام',goalId:''});
-  S.savings.moves.push({id:uid(),type:'withdraw',amount:20,date:daysAgo(3),note:'سحب طارئ',goalId:''});
-  S.tasks.push({id:uid(),title:'مراجعة مصروفات الشهر',priority:'عالية',due:daysAgo(-3),done:false,kind:'مالية'});
-  S.tasks.push({id:uid(),title:'دفع فاتورة الكهرباء',priority:'متوسطة',due:daysAgo(-7),done:false,kind:'مالية'});
-  S.tasks.push({id:uid(),title:'ترتيب مكتب العمل',priority:'منخفضة',due:'',done:true,kind:'شخصية'});
-  S.projects.push({id:uid(),name:'تجديد المطبخ',budget:600,progress:35,note:'خطة على 4 أشهر'});
-  S.projects.push({id:uid(),name:'مشروع عمل جانبي',budget:200,progress:60,note:''});
-  S.notes.push({id:uid(),title:'خطة الادخار',body:'تخصيص 30% من الراتب للادخار الشهري وتقليل المصروفات الترفيهية.',date:daysAgo(5)});
-  S.journal.push({id:uid(),date:daysAgo(1),mood:'جيد',text:'التزمت بالميزانية اليوم ولم أصرف على المقاهي.'});
-  log('تهيئة النظام ببيانات تجريبية');
-  save();
-}
 
 /* ---------- Accounting ---------- */
 const incomeTx = () => S.tx.filter(t => t.type === 'income');
@@ -457,14 +389,14 @@ function placeStats(){
 const ui = {
   route: 'home',
   month: currentMonth(),
-  monthAuto: true,           /* 🌟 تتبع تلقائي للشهر الحالي */
+  monthAuto: true,
   txTab: 'expense',
   txQuery: '',
-  txMonth: 'all',            /* 🌟 فلتر شهر للمعاملات */
+  txMonth: 'all',
   search: { q:'', date:'', quick:'all', type:'all' }
 };
 
-/* 🌟 التتبع التلقائي لتغير الشهر */
+/* التتبع التلقائي لتغير الشهر */
 let monthCheckTimer = null;
 function checkMonthChange(){
   const cur = currentMonth();
@@ -844,7 +776,18 @@ document.addEventListener('click', e => {
     render(); window.scrollTo(0,0); return;
   }
 
-  /* 🌟 أزرار تنقل الشهر */
+  if(a === 'install-app'){
+    const dp = window.__deferredPrompt;
+    if(dp){
+      dp.prompt();
+      dp.userChoice.then(() => { window.__deferredPrompt = null; if(ui.route === 'settings') render(); });
+    } else {
+      toast('استخدم قائمة المتصفح: تثبيت التطبيق / إضافة إلى الشاشة الرئيسية');
+    }
+    return;
+  }
+
+  /* أزرار تنقل الشهر */
   if(a === 'month-prev'){
     const [y,m] = ui.month.split('-').map(Number);
     ui.month = ymd(new Date(y, m - 2, 1)).slice(0,7);
@@ -862,15 +805,8 @@ document.addEventListener('click', e => {
     ui.monthAuto = true;
     render(); return;
   }
-  /* 🌟 أزرار فلتر شهر المعاملات */
-  if(a === 'tx-month-all'){
-    ui.txMonth = 'all';
-    render(); return;
-  }
-  if(a === 'tx-month-now'){
-    ui.txMonth = currentMonth();
-    render(); return;
-  }
+  if(a === 'tx-month-all'){ ui.txMonth = 'all'; render(); return; }
+  if(a === 'tx-month-now'){ ui.txMonth = currentMonth(); render(); return; }
 
   if(a === 'open-expense'){ openModal('إضافة مصروف', expenseForm(), { submit:'حفظ المصروف' }); return; }
   if(a === 'open-income'){ openModal('إضافة إيراد', incomeForm(), { submit:'حفظ الإيراد' }); return; }
@@ -1051,13 +987,9 @@ document.addEventListener('click', e => {
     inlineConfirm(el, () => {
       const theme = S.settings.theme;
       Store.clearAll();
-      S = defaultState(); S.seeded = true; S.settings.theme = theme;
-      log('تصفير جميع البيانات');
+      S = defaultState(); S.settings.theme = theme;
       save(); render(); toast('تم حذف جميع البيانات');
     }); return;
-  }
-  if(a === 'reseed'){
-    S = defaultState(); seed(); save(); render(); toast('تمت إعادة البيانات التجريبية'); return;
   }
   if(a === 'manual-snapshot'){
     Store.snapshot(JSON.stringify(S));
@@ -1070,7 +1002,7 @@ document.addEventListener('click', e => {
       if(!data){ toast('تعذر قراءة النسخة'); return; }
       const v = Store.validateImport(data);
       if(!v.ok){ toast(v.error); return; }
-      S = Object.assign(defaultState(), data); S.seeded = true;
+      S = Object.assign(defaultState(), data);
       log('استعادة نسخة احتياطية');
       save(); applyTheme(); render(); toast('تمت الاستعادة بنجاح');
     }); return;
@@ -1121,15 +1053,10 @@ document.addEventListener('change', e => {
   if(t.id === 'importFile'){ handleImport(t); }
 });
 
-/* 🔒 حد لحجم ملف الاستيراد (5MB) */
 function handleImport(input){
   const file = input.files && input.files[0];
   if(!file) return;
-  if(file.size > 5 * 1024 * 1024){
-    toast('الملف أكبر من 5MB — تم الرفض');
-    input.value = '';
-    return;
-  }
+  if(file.size > 5 * 1024 * 1024){ toast('الملف أكبر من 5MB — تم الرفض'); input.value = ''; return; }
   const reader = new FileReader();
   reader.onload = () => {
     try{
@@ -1139,7 +1066,6 @@ function handleImport(input){
       S = Object.assign(defaultState(), data);
       if(!S.savings) S.savings = {opening:0, moves:[]};
       if(!Array.isArray(S.savings.moves)) S.savings.moves = [];
-      S.seeded = true;
       log('استيراد نسخة احتياطية');
       save(); applyTheme(); render();
       toast('تم استيراد البيانات بنجاح');
@@ -1159,7 +1085,6 @@ function head(title, sub, right){
   </div>`;
 }
 
-/* 🔒 data-id مُهرَّب بـ esc() في كل مكان */
 function txRow(t, showActions){
   return `<div class="row">
     <div class="row-main">
@@ -1265,7 +1190,6 @@ function viewHome(){
   const recentInc = incomeTx().slice().sort((a,b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0)).slice(0,5);
   const activeGoals = S.goals.filter(g => !g.archived).slice(0,4);
 
-  /* 🌟 شريط تنقل الشهر مع الأزرار والشارة */
   const monthBar = `
     <div class="month-nav">
       <button class="btn icon" data-action="month-prev" title="الشهر السابق">‹</button>
@@ -1363,7 +1287,6 @@ function txListHTML(){
   const q = (ui.txQuery || '').trim();
   const m = ui.txMonth;
   let list = S.tx.filter(t => t.type === tab);
-  /* 🌟 تصفية حسب الشهر */
   if(m && m !== 'all') list = list.filter(t => monthOf(t.date) === m);
   if(q) list = list.filter(t =>
     (t.name || '').includes(q) || (t.category || '').includes(q) || (t.note || '').includes(q));
@@ -1389,13 +1312,11 @@ function viewTransactions(){
   const total = sum(allList.map(t => t.amount));
   const todayTotal = sum(allList.filter(t => t.date === todayISO()).map(t => t.amount));
   const thisMonthTotal = sum(allList.filter(t => monthOf(t.date) === currentMonth()).map(t => t.amount));
-  /* 🌟 إحصائيات النتائج المُصفّاة */
   const filteredList = (ui.txMonth && ui.txMonth !== 'all')
     ? allList.filter(t => monthOf(t.date) === ui.txMonth)
     : allList;
   const filteredTotal = sum(filteredList.map(t => t.amount));
 
-  /* 🌟 فلتر الشهر */
   const monthFilter = `
     <div class="field" style="margin-bottom:14px">
       <label>تصفية حسب الشهر</label>
@@ -1877,8 +1798,31 @@ function viewSettings(){
   const theme = S.settings.theme || 'auto';
   const info = Store.info();
   const backups = Store.listBackups();
+  const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const canPrompt = !!window.__deferredPrompt;
+
+  const installCard = `
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-head"><div class="card-title">تثبيت التطبيق على الجهاز</div></div>
+    <p class="small muted" style="margin:0 0 12px">
+      ثبّت التطبيق ليعمل بشكل مستقل: أيقونة على الشاشة الرئيسية، شاشة بداية، بدون شريط المتصفح، ويعمل بدون إنترنت.
+    </p>
+    ${isStandalone
+      ? `<div class="pill">✓ التطبيق مثبّت ويعمل حالياً كتطبيق مستقل</div>`
+      : canPrompt
+        ? `<button class="btn primary" data-action="install-app">تثبيت التطبيق الآن</button>`
+        : `<div class="small muted" style="line-height:2">
+             <div><b>أندرويد (Chrome):</b> القائمة ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»</div>
+             <div><b>آيفون (Safari):</b> زر المشاركة ⬆ ← «إضافة إلى الشاشة الرئيسية»</div>
+             <div><b>كمبيوتر (Chrome/Edge):</b> أيقونة التثبيت في شريط العنوان أو القائمة ← «تثبيت OSAMA»</div>
+             <div class="muted">ملاحظة: التثبيت يتطلب فتح الملف عبر خادم HTTPS أو localhost (ليس file://).</div>
+           </div>`}
+  </div>`;
+
   return `
-  ${head('الإعدادات', 'الأرصدة الافتتاحية والحسابات والنسخ الاحتياطي')}
+  ${head('الإعدادات', 'الأرصدة الافتتاحية والحسابات والنسخ الاحتياطي والتثبيت')}
+
+  ${installCard}
 
   <div class="card" style="margin-bottom:14px">
     <div class="card-head"><div class="card-title">إحصائيات التخزين</div></div>
@@ -1971,7 +1915,6 @@ function viewSettings(){
     <div class="card-head"><div class="card-title">منطقة الخطر</div></div>
     <div class="row-actions" style="gap:8px">
       <button class="btn danger sm" data-action="reset-all">حذف جميع البيانات</button>
-      <button class="btn secondary sm" data-action="reseed">إعادة تحميل البيانات التجريبية</button>
     </div>
   </div>`;
 }
@@ -2026,7 +1969,6 @@ function render(){
   $('#view').innerHTML = fn();
 }
 
-/* مزامنة بين التبويبات */
 window.addEventListener('storage', e => {
   if(e.key === Store.KEY && e.newValue){
     try {
@@ -2040,18 +1982,138 @@ window.addEventListener('storage', e => {
 });
 
 /* ============================================================
-   BOOT
+   PWA — الأيقونة + manifest + Service Worker + التثبيت
+   ============================================================ */
+function drawIcon(size){
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const x = c.getContext('2d');
+  const s = size / 512;
+  x.scale(s, s);
+
+  /* خلفية سوداء مستديرة */
+  const r = 110, w = 512, h = 512;
+  x.fillStyle = '#0a0a0c';
+  x.beginPath();
+  x.moveTo(r,0); x.lineTo(w-r,0); x.arcTo(w,0,w,r,r);
+  x.lineTo(w,h-r); x.arcTo(w,h,w-r,h,r);
+  x.lineTo(r,h); x.arcTo(0,h,0,h-r,r);
+  x.lineTo(0,r); x.arcTo(0,0,r,0,r);
+  x.closePath(); x.fill();
+
+  /* الحلقة (4 أقسام) */
+  const cx = 256, cy = 256, R = 150, lw = 52;
+  const segs = [
+    { a0: 4,   a1: 86,  col: '#4b50df' },  /* أزرق — أعلى يمين */
+    { a0: 94,  a1: 176, col: '#a5a9ff' },  /* بنفسجي فاتح — أسفل يمين */
+    { a0: 184, a1: 266, col: '#3ddc97' },  /* أخضر — أسفل يسار */
+    { a0: 274, a1: 356, col: '#ff4d6d' }   /* وردي — أعلى يسار */
+  ];
+  x.lineCap = 'butt';
+  x.lineWidth = lw;
+  segs.forEach(sg => {
+    x.beginPath();
+    x.strokeStyle = sg.col;
+    x.arc(cx, cy, R, (sg.a0 - 90) * Math.PI / 180, (sg.a1 - 90) * Math.PI / 180);
+    x.stroke();
+  });
+
+  /* الدائرة البيضاء الوسطى */
+  x.beginPath(); x.fillStyle = '#ffffff';
+  x.arc(cx, cy, 78, 0, Math.PI * 2); x.fill();
+
+  /* كيس النقود */
+  x.font = '84px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  try { x.fillText('💰', cx, cy + 6); } catch(e){}
+
+  /* الدائرة الخضراء أعلى اليمين + سهم أسود */
+  x.beginPath(); x.fillStyle = '#3ddc97';
+  x.arc(400, 108, 56, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#0a0a0c'; x.lineWidth = 14; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.beginPath();
+  x.moveTo(400, 138); x.lineTo(400, 78);
+  x.moveTo(374, 104); x.lineTo(400, 76); x.lineTo(426, 104);
+  x.stroke();
+
+  return c.toDataURL('image/png');
+}
+
+function initPWA(){
+  try {
+    /* الأيقونات */
+    const icon192 = drawIcon(192);
+    const icon512 = drawIcon(512);
+    const icon180 = drawIcon(180);
+    const icon64  = drawIcon(64);
+
+    const fav = document.createElement('link');
+    fav.rel = 'icon'; fav.type = 'image/png'; fav.href = icon64;
+    document.head.appendChild(fav);
+
+    const at = document.createElement('link');
+    at.rel = 'apple-touch-icon'; at.href = icon180;
+    document.head.appendChild(at);
+
+    /* manifest (يُبنى في الذاكرة) */
+    const startUrl = location.href.split('#')[0];
+    const manifest = {
+      name: 'OSAMA — إدارة المالية والحياة',
+      short_name: 'OSAMA',
+      description: 'إدارة المالية الشخصية والحياة اليومية بالريال العماني',
+      lang: 'ar', dir: 'rtl',
+      start_url: startUrl,
+      scope: startUrl.replace(/[^/]*$/, ''),
+      display: 'standalone',
+      orientation: 'portrait-primary',
+      background_color: '#0b0b0d',
+      theme_color: '#0b0b0d',
+      icons: [
+        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('link');
+    link.rel = 'manifest'; link.href = url;
+    document.head.appendChild(link);
+
+    /* Service Worker (يعمل فقط عند الفتح عبر http/https) */
+    if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    /* زر التثبيت */
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      window.__deferredPrompt = e;
+      if(ui.route === 'settings') render();
+    });
+    window.addEventListener('appinstalled', () => {
+      window.__deferredPrompt = null;
+      toast('تم تثبيت التطبيق بنجاح');
+      if(ui.route === 'settings') render();
+    });
+  } catch(err){}
+}
+
+/* ============================================================
+   BOOT — لا بيانات تجريبية، بداية نظيفة تماماً
    ============================================================ */
 (function boot(){
-  if(!S.seeded) seed();
   applyTheme();
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if((S.settings.theme || 'auto') === 'auto') applyTheme();
   });
   Store.resetTimer();
   save();
-  startMonthTracking();   /* 🌟 بدء التتبع التلقائي */
+  startMonthTracking();
   render();
+  initPWA();
 })();
 </script>
 </body>
