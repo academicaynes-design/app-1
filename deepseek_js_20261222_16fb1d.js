@@ -1,5 +1,5 @@
-const CACHE = 'osama-pwa-v3';
-const CORE = ['./', './index.html'];
+const CACHE = 'osama-pwa-v4';
+const CORE = ['./', './index.html', './sw.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

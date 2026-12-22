@@ -13,62 +13,150 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="manifest" id="manifestLink">
+<link rel="icon" id="faviconLink">
 <link rel="apple-touch-icon" id="appleTouchIcon">
+<link rel="manifest" id="manifestLink">
 <script>
+/* ============================================================
+   OSAMA App Icon Generator (matches attached black/donut/moneybag icon)
+   + Dynamic PWA Manifest
+   ============================================================ */
 (function(){
-  function makeIcon(size, maskable){
+  function drawIcon(size, maskable){
+    var c = document.createElement('canvas');
+    c.width = c.height = size;
+    var ctx = c.getContext('2d');
+    var s = size;
+
+    /* Black rounded background */
+    ctx.fillStyle = '#08090c';
+    if(maskable){
+      ctx.fillRect(0, 0, s, s);
+    } else {
+      var r = s * 0.225;
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.lineTo(s - r, 0);
+      ctx.quadraticCurveTo(s, 0, s, r);
+      ctx.lineTo(s, s - r);
+      ctx.quadraticCurveTo(s, s, s - r, s);
+      ctx.lineTo(r, s);
+      ctx.quadraticCurveTo(0, s, 0, s - r);
+      ctx.lineTo(0, r);
+      ctx.quadraticCurveTo(0, 0, r, 0);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    var scale = maskable ? 0.82 : 1;
+    var cx = s / 2;
+    var cy = s * 0.53;
+    var ringR = s * 0.255 * scale;
+    var ringW = s * 0.092 * scale;
+
+    /* 4 colored arcs around ring (with gaps) */
+    var arcs = [
+      { start: -118, end: -36, color: '#ff4d6d' }, /* top-left red/pink */
+      { start: -26,  end: 54,  color: '#4045d8' }, /* right deep blue */
+      { start: 64,   end: 142, color: '#7b7ef8' }, /* bottom-right light purple */
+      { start: 152,  end: 232, color: '#2cd9a2' }  /* left-bottom mint green */
+    ];
+    ctx.lineCap = 'butt';
+    arcs.forEach(function(a){
+      ctx.beginPath();
+      ctx.strokeStyle = a.color;
+      ctx.lineWidth = ringW;
+      ctx.arc(cx, cy, ringR, a.start * Math.PI/180, a.end * Math.PI/180, false);
+      ctx.stroke();
+    });
+
+    /* Center white circle */
+    var innerR = s * 0.165 * scale;
+    ctx.beginPath();
+    ctx.fillStyle = '#f4f4f6';
+    ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* Money bag inside center circle (vector fallback + emoji) */
     try{
-      var c = document.createElement('canvas');
-      c.width = c.height = size;
-      var ctx = c.getContext('2d');
-      var g = ctx.createLinearGradient(0,0,size,size);
-      g.addColorStop(0,'#2563eb'); g.addColorStop(1,'#1e40af');
-      ctx.fillStyle = g;
-      ctx.fillRect(0,0,size,size);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 ' + Math.round(size * (maskable ? 0.34 : 0.46)) + 'px "IBM Plex Sans Arabic", Arial, sans-serif';
+      ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('O', size/2, size/2 + size*0.02);
-      return c.toDataURL('image/png');
-    }catch(e){ return ''; }
+      ctx.font = Math.round(s * 0.175 * scale) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif';
+      ctx.fillText('💰', cx, cy + s * 0.008 * scale);
+      ctx.restore();
+    }catch(e){}
+
+    /* Top-right small green circle with upward arrow ↗ */
+    var bx = s * 0.755;
+    var by = s * 0.235;
+    var br = s * 0.098 * scale;
+    ctx.beginPath();
+    ctx.fillStyle = '#35d69b';
+    ctx.arc(bx, by, br, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* Arrow up inside green circle */
+    ctx.strokeStyle = '#090b0e';
+    ctx.lineWidth = Math.max(1.5, s * 0.021 * scale);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(bx, by + br * 0.48);
+    ctx.lineTo(bx, by - br * 0.48);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx - br * 0.42, by - br * 0.06);
+    ctx.lineTo(bx, by - br * 0.48);
+    ctx.lineTo(bx + br * 0.42, by - br * 0.06);
+    ctx.stroke();
+
+    return c.toDataURL('image/png');
   }
-  var icon192 = makeIcon(192, false);
-  var icon512 = makeIcon(512, false);
-  var mask512 = makeIcon(512, true);
-  var icon180 = makeIcon(180, false);
-  var startUrl = location.href.split('#')[0];
-  var scopeUrl = new URL('./', location.href).href;
-  var manifest = {
-    id: startUrl,
-    name: 'OSAMA — إدارة المالية والحياة',
-    short_name: 'OSAMA',
-    description: 'إدارة المالية الشخصية والحياة اليومية بالريال العماني',
-    lang: 'ar',
-    dir: 'rtl',
-    start_url: startUrl,
-    scope: scopeUrl,
-    display: 'standalone',
-    display_override: ['standalone','minimal-ui'],
-    orientation: 'portrait',
-    background_color: '#0b1120',
-    theme_color: '#0b1120',
-    icons: [
-      { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: mask512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-    ]
-  };
+
   try{
-    var blob = new Blob([JSON.stringify(manifest)], { type:'application/manifest+json' });
-    var url = URL.createObjectURL(blob);
+    var i32 = drawIcon(64, false);
+    var i180 = drawIcon(180, false);
+    var i192 = drawIcon(192, false);
+    var i512 = drawIcon(512, false);
+    var m512 = drawIcon(512, true);
+
+    var fav = document.getElementById('faviconLink');
+    if(fav) fav.href = i32;
+    var apple = document.getElementById('appleTouchIcon');
+    if(apple) apple.href = i180;
+
+    var startUrl = location.href.split('#')[0];
+    var scopeUrl = new URL('./', location.href).href;
+
+    var manifest = {
+      id: startUrl,
+      name: 'OSAMA — إدارة المالية والحياة',
+      short_name: 'OSAMA',
+      description: 'إدارة المالية الشخصية والحياة اليومية بالريال العماني',
+      lang: 'ar',
+      dir: 'rtl',
+      start_url: startUrl,
+      scope: scopeUrl,
+      display: 'standalone',
+      display_override: ['standalone', 'minimal-ui'],
+      orientation: 'portrait',
+      background_color: '#08090c',
+      theme_color: '#08090c',
+      icons: [
+        { src: i192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: i512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: m512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      ]
+    };
+
+    var blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+    var mUrl = URL.createObjectURL(blob);
     var link = document.getElementById('manifestLink');
-    if(link) link.href = url;
-    window.__osamaManifestURL = url;
+    if(link) link.href = mUrl;
+    window.__osamaManifestURL = mUrl;
+    window.__osamaIconPreview = i192;
   }catch(e){}
-  var apple = document.getElementById('appleTouchIcon');
-  if(apple && icon180) apple.href = icon180;
 })();
 </script>
 <style>
@@ -77,7 +165,7 @@
   --text:#0f172a;--muted:#526077;--border:#e2e8f0;
   --primary:#1e40af;--primary-text:#fff;
   --income:#047857;--expense:#c81e1e;
-  --radius:20px;--btn-r:12px;--sheet-r:24px;
+  --radius:24px;--btn-r:14px;--sheet-r:24px;
   --shadow:0 8px 24px rgba(15,23,42,.07);
   --glow:rgba(59,130,246,.14);
   --d1:#1e40af;--d2:#3b82f6;--d3:#059669;--d4:#dc2626;
@@ -88,31 +176,31 @@
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#0b1120;--surface:#192134;--sidebar:#0f172a;--input:#101a34;
-    --text:#f8fafc;--muted:#a3b1c6;--border:rgba(255,255,255,.09);
-    --primary:#2563eb;--primary-text:#fff;
-    --income:#34d399;--expense:#f87171;
-    --shadow:0 10px 30px rgba(0,0,0,.35);
-    --glow:rgba(37,99,235,.22);
-    --d1:#3b82f6;--d2:#93c5fd;--d3:#34d399;--d4:#f87171;
+    --bg:#080b12;--surface:#141926;--sidebar:#0c101b;--input:#0f1523;
+    --text:#f8fafc;--muted:#94a3b8;--border:rgba(255,255,255,.08);
+    --primary:#3b82f6;--primary-text:#fff;
+    --income:#34d399;--expense:#fb7185;
+    --shadow:0 12px 30px rgba(0,0,0,.45);
+    --glow:rgba(37,99,235,.18);
+    --d1:#6366f1;--d2:#60a5fa;--d3:#34d399;--d4:#fb7185;
     --d5:#fbbf24;--d6:#22d3ee;--d7:#475569;
-    --glass-bg:rgba(15,23,42,.56);
-    --glass-border:rgba(255,255,255,.15);
-    --glass-shadow:0 14px 36px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14);
+    --glass-bg:rgba(16,21,34,.64);
+    --glass-border:rgba(255,255,255,.13);
+    --glass-shadow:0 14px 36px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.12);
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0b1120;--surface:#192134;--sidebar:#0f172a;--input:#101a34;
-  --text:#f8fafc;--muted:#a3b1c6;--border:rgba(255,255,255,.09);
-  --primary:#2563eb;--primary-text:#fff;
-  --income:#34d399;--expense:#f87171;
-  --shadow:0 10px 30px rgba(0,0,0,.35);
-  --glow:rgba(37,99,235,.22);
-  --d1:#3b82f6;--d2:#93c5fd;--d3:#34d399;--d4:#f87171;
+  --bg:#080b12;--surface:#141926;--sidebar:#0c101b;--input:#0f1523;
+  --text:#f8fafc;--muted:#94a3b8;--border:rgba(255,255,255,.08);
+  --primary:#3b82f6;--primary-text:#fff;
+  --income:#34d399;--expense:#fb7185;
+  --shadow:0 12px 30px rgba(0,0,0,.45);
+  --glow:rgba(37,99,235,.18);
+  --d1:#6366f1;--d2:#60a5fa;--d3:#34d399;--d4:#fb7185;
   --d5:#fbbf24;--d6:#22d3ee;--d7:#475569;
-  --glass-bg:rgba(15,23,42,.56);
-  --glass-border:rgba(255,255,255,.15);
-  --glass-shadow:0 14px 36px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14);
+  --glass-bg:rgba(16,21,34,.64);
+  --glass-border:rgba(255,255,255,.13);
+  --glass-shadow:0 14px 36px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.12);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -148,14 +236,14 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
   display:flex;align-items:center;gap:10px;padding:10px 12px;
   border-radius:12px;color:var(--muted);font-size:.9rem;font-weight:500;
   cursor:pointer;border:none;background:transparent;text-align:right;width:100%;
-  min-height:44px;transition:background .12s,color .12s,transform .18s
+  min-height:44px;transition:background .12s,color .12s
 }
 .nav-item:hover{background:var(--input);color:var(--text)}
-.nav-item.active{background:linear-gradient(135deg,#1d4ed8,#1e40af);color:#fff}
+.nav-item.active{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff}
 .nav-item .ico{font-size:1rem;width:20px;text-align:center;opacity:.85}
 .nav-sep{height:1px;background:var(--border);margin:10px 8px}
 .main{
-  flex:1;min-width:0;padding:22px 26px 70px;
+  flex:1;min-width:0;padding:22px 26px 80px;
   max-width:1180px;margin:0 auto;width:100%
 }
 .page-head{
@@ -169,11 +257,10 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 .save-indicator{
   display:inline-flex;align-items:center;gap:6px;
   font-size:.75rem;font-weight:500;padding:5px 11px;border-radius:999px;
-  background:var(--input);color:var(--muted);border:1px solid var(--border);
-  transition:all .2s ease
+  background:var(--input);color:var(--muted);border:1px solid var(--border)
 }
 .save-indicator .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
-.save-indicator.saving{color:var(--primary);border-color:rgba(37,99,235,.3);background:rgba(37,99,235,.08)}
+.save-indicator.saving{color:var(--primary);border-color:rgba(59,130,246,.35);background:rgba(59,130,246,.08)}
 .save-indicator.saving .dot{background:var(--primary);animation:pulseDot 1s infinite}
 .save-indicator.saved{color:var(--income);border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.08)}
 .save-indicator.saved .dot{background:var(--income)}
@@ -181,27 +268,130 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 .save-indicator.error .dot{background:var(--expense)}
 @keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.25}}
 
-.home-controls{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+/* ============ ترتيب واجهة الهاتف ============ */
+.home-controls{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .month-nav{
   display:flex;gap:6px;align-items:center;flex-wrap:nowrap;
   background:var(--surface);border:1px solid var(--border);
-  border-radius:16px;padding:6px;box-shadow:var(--shadow)
+  border-radius:20px;padding:6px;box-shadow:var(--shadow)
 }
-.month-nav .btn.icon{border:none;background:var(--input);min-height:40px;width:40px;padding:0;border-radius:12px;font-size:1.1rem}
+.month-nav .btn.icon{border:none;background:var(--input);min-height:42px;width:42px;padding:0;border-radius:14px;font-size:1.15rem}
 .month-nav input[type="month"]{
   flex:1;min-width:0;text-align:center;border:none;background:transparent;
-  font-weight:600;min-height:40px;padding:4px
+  font-weight:600;min-height:42px;padding:4px
 }
-.month-nav .btn.sm{min-height:40px;white-space:nowrap}
+.month-nav .btn.sm{min-height:42px;white-space:nowrap;border-radius:14px}
 .home-primary-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .home-primary-actions .btn{
-  min-height:50px;font-size:.98rem;font-weight:600;border-radius:16px;
+  min-height:54px;font-size:1rem;font-weight:700;border-radius:20px;
   box-shadow:var(--shadow)
 }
 .btn.income-btn{
-  background:linear-gradient(135deg,#10b981,#047857);
+  background:linear-gradient(135deg,#10b981,#059669);
   color:#fff;border-color:transparent
 }
+
+/* ============ Bento Widget Grid (نمط الصورة الثانية) ============ */
+.bento-grid{
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:12px;
+  margin-bottom:14px;
+}
+.w-card{
+  border-radius:24px;
+  padding:16px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  box-shadow:var(--shadow);
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  min-height:128px;
+}
+.w-card.span-2{grid-column:span 2}
+.w-card.grad-blue{
+  background:linear-gradient(145deg,#3b82f6,#1d4ed8);
+  color:#fff;border-color:transparent;
+  box-shadow:0 14px 32px rgba(37,99,235,.35)
+}
+.w-card.grad-blue .w-label{color:rgba(255,255,255,.82)}
+.w-card.grad-blue .w-note{color:rgba(255,255,255,.85)}
+.w-card.grad-blue .w-val{color:#fff}
+.w-card.expense-tint{
+  background:linear-gradient(145deg,rgba(251,113,133,.12),var(--surface));
+  border-color:rgba(251,113,133,.22);
+}
+.w-card.purple-pill{
+  background:linear-gradient(135deg,#4f46e5,#3730a3);
+  color:#fff;border-color:transparent;
+  flex-direction:row;align-items:center;gap:12px;min-height:84px;
+  box-shadow:0 12px 28px rgba(79,70,229,.32)
+}
+.w-card.purple-pill .score-ring{
+  width:52px;height:52px;border-radius:50%;
+  background:rgba(0,0,0,.25);
+  display:grid;place-items:center;
+  font-weight:800;font-size:1.05rem;color:#fff;flex-shrink:0;
+  border:2px solid rgba(255,255,255,.25)
+}
+.w-card.purple-pill .w-label{color:rgba(255,255,255,.8)}
+.w-card.purple-pill .w-val{color:#fff}
+.w-label{font-size:.78rem;color:var(--muted);display:block;margin-bottom:4px}
+.w-val{
+  font-size:1.45rem;font-weight:800;letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums;line-height:1.2
+}
+.w-val.expense{color:var(--expense)}
+.w-val.income{color:var(--income)}
+.w-val.pos{color:var(--income)}
+.w-val.neg{color:var(--expense)}
+.w-note{font-size:.74rem;color:var(--muted);margin-top:6px;line-height:1.45}
+.w-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(255,255,255,.18);color:#fff;
+  padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:600;
+  margin-top:8px;width:fit-content
+}
+
+/* Quick mini widgets */
+.quick-mini-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px
+}
+.quick-mini{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:22px;padding:14px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  cursor:pointer;color:var(--text);font-weight:600;font-size:.88rem;
+  min-height:68px;box-shadow:var(--shadow);
+  transition:transform .18s,border-color .18s,background .12s
+}
+.quick-mini:hover{border-color:var(--primary);transform:translateY(-2px);background:var(--input)}
+.quick-mini .q-ico{
+  width:40px;height:40px;border-radius:14px;background:var(--input);
+  display:grid;place-items:center;font-size:1.15rem;flex-shrink:0
+}
+
+/* iOS-style widget list rows (مثل قائمة الصورة الثانية) */
+.w-list-row{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 0;border-bottom:1px solid var(--border)
+}
+.w-list-row:last-child{border-bottom:none;padding-bottom:0}
+.w-list-row:first-child{padding-top:0}
+.w-ico-circle{
+  width:42px;height:42px;border-radius:50%;
+  display:grid;place-items:center;font-size:1.1rem;color:#fff;flex-shrink:0;
+  font-weight:700
+}
+.w-ico-circle.c-blue{background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
+.w-ico-circle.c-green{background:linear-gradient(135deg,#10b981,#047857)}
+.w-ico-circle.c-red{background:linear-gradient(135deg,#fb7185,#e11d48)}
+.w-ico-circle.c-purple{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+.w-ico-circle.c-amber{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.w-chevron{color:var(--muted);font-size:1.05rem;flex-shrink:0;opacity:.7}
 
 .btn{
   border:1px solid var(--border);background:var(--surface);color:var(--text);
@@ -212,7 +402,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 }
 .btn:hover{opacity:.88}
 .btn:active{transform:scale(.985)}
-.btn.primary{background:linear-gradient(135deg,#1d4ed8,#1e40af);color:#fff;border-color:transparent}
+.btn.primary{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border-color:transparent}
 .btn.secondary{background:var(--surface);color:var(--text)}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
 .btn.ghost:hover{background:var(--input);color:var(--text)}
@@ -231,20 +421,6 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 }
 .card-title{font-size:.95rem;font-weight:600}
 .card-title small{color:var(--muted);font-weight:400;font-size:.8rem}
-
-.score-badge{
-  display:inline-flex;align-items:center;gap:8px;
-  padding:6px 12px;border-radius:999px;
-  background:var(--input);border:1px solid var(--border);
-  font-size:.8rem;font-weight:600
-}
-.score-dot{
-  width:9px;height:9px;border-radius:50%;flex-shrink:0;
-  box-shadow:0 0 0 3px rgba(59,130,246,.18)
-}
-.score-good{color:var(--income)}
-.score-mid{color:var(--d5)}
-.score-bad{color:var(--expense)}
 
 .kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:14px}
 .kpi-grid.cols-3{grid-template-columns:repeat(3,1fr)}
@@ -275,21 +451,6 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 @media(max-width:900px){.grid-2,.grid-2b,.grid-3{grid-template-columns:1fr}.kpi-grid.cols-3{grid-template-columns:1fr}}
 
-.quick-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
-.quick-btn{
-  background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--radius);padding:14px 12px;
-  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;
-  cursor:pointer;color:var(--text);font-size:.9rem;font-weight:600;
-  min-height:68px;box-shadow:var(--shadow);
-  transition:background .12s,transform .18s,border-color .18s
-}
-.quick-btn:hover{background:var(--input);border-color:var(--primary);transform:translateY(-2px)}
-.quick-btn .ico{
-  width:38px;height:38px;border-radius:12px;background:var(--input);
-  display:grid;place-items:center;opacity:1;font-size:1.1rem;flex-shrink:0
-}
-
 .list{display:flex;flex-direction:column}
 .row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}
 .row:last-child{border-bottom:none}
@@ -302,7 +463,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
   font-size:.78rem;color:var(--muted);
   display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:3px
 }
-.row-amt{font-size:.92rem;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row-amt{font-size:.92rem;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .row-amt.income{color:var(--income)}
 .row-amt.expense{color:var(--expense)}
 .row-actions{display:flex;gap:2px;align-items:center;flex-shrink:0}
@@ -336,16 +497,16 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:480px){.grid2{grid-template-columns:1fr}}
 
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .chip{
   background:var(--input);border:1px solid var(--border);color:var(--text);
-  border-radius:999px;padding:6px 13px;font-size:.83rem;cursor:pointer;
-  min-height:40px;display:inline-flex;align-items:center;gap:6px;
+  border-radius:999px;padding:8px 14px;font-size:.83rem;cursor:pointer;
+  min-height:42px;display:inline-flex;align-items:center;gap:6px;
   transition:background .12s,transform .18s,border-color .18s
 }
 .chip:hover{background:var(--border)}
 .chip small{color:var(--muted);font-size:.7rem}
-.chip-active{background:linear-gradient(135deg,#1d4ed8,#1e40af);color:#fff;border-color:transparent}
+.chip-active{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;border-color:transparent}
 
 .progress{
   height:9px;background:var(--input);border-radius:999px;
@@ -359,21 +520,21 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
 
 .chart{width:100%;height:auto;display:block}
 .donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.donut{width:168px;height:168px;flex-shrink:0}
+.donut{width:150px;height:150px;flex-shrink:0}
 .legend{display:flex;flex-direction:column;gap:8px;flex:1;min-width:140px}
 .legend-item{display:flex;align-items:center;gap:9px;font-size:.83rem}
 .legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
 .legend-name{flex:1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .legend-val{font-weight:500;font-variant-numeric:tabular-nums;font-size:.8rem}
-.empty{color:var(--muted);font-size:.85rem;text-align:center;padding:26px 10px}
+.empty{color:var(--muted);font-size:.85rem;text-align:center;padding:22px 10px}
 
 .goal-card{
   background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--radius);padding:15px;box-shadow:var(--shadow)
+  border-radius:22px;padding:15px;box-shadow:var(--shadow)
 }
 .goal-top{display:flex;align-items:center;gap:9px;margin-bottom:10px}
 .goal-ico{
-  width:34px;height:34px;border-radius:9px;background:var(--input);
+  width:36px;height:36px;border-radius:12px;background:var(--input);
   display:flex;align-items:center;justify-content:center;
   font-size:1rem;flex-shrink:0
 }
@@ -381,25 +542,25 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
   font-weight:600;font-size:.93rem;flex:1;min-width:0;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
-.goal-pct{font-size:.85rem;font-weight:500;color:var(--muted)}
+.goal-pct{font-size:.85rem;font-weight:600;color:var(--muted)}
 .goal-nums{
   display:flex;justify-content:space-between;font-size:.8rem;
   color:var(--muted);margin-top:6px;gap:8px;flex-wrap:wrap
 }
-.goal-nums b{color:var(--text);font-weight:500}
+.goal-nums b{color:var(--text);font-weight:600}
 .goal-foot{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
 
 .modal-backdrop{
-  position:fixed;inset:0;background:rgba(0,0,0,.45);
+  position:fixed;inset:0;background:rgba(0,0,0,.5);
   display:none;align-items:center;justify-content:center;
-  z-index:200;padding:20px;backdrop-filter:blur(2px)
+  z-index:200;padding:20px;backdrop-filter:blur(3px)
 }
 .modal-backdrop.open{display:flex}
 .modal{
   background:var(--surface);border:1px solid var(--border);
   border-radius:var(--sheet-r);width:100%;max-width:520px;
   max-height:90vh;display:flex;flex-direction:column;overflow:hidden;
-  box-shadow:0 24px 60px rgba(0,0,0,.4)
+  box-shadow:0 24px 60px rgba(0,0,0,.45)
 }
 .modal-head{
   display:flex;align-items:center;justify-content:space-between;
@@ -417,6 +578,7 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
   .modal-foot{position:sticky;bottom:0;background:var(--surface)}
 }
 
+/* ============ الشريط السفلي الزجاجي القابل للتمرير ============ */
 .tabbar{
   display:none;position:fixed;bottom:0;inset-inline:0;
   background:var(--sidebar);border-top:1px solid var(--border);z-index:100;
@@ -432,7 +594,7 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
   flex-shrink:0
 }
 .tab .ico{font-size:1.05rem}
-.tab.active{color:#fff;background:linear-gradient(135deg,#1d4ed8,#1e40af)}
+.tab.active{color:#fff;background:linear-gradient(135deg,#2563eb,#1d4ed8)}
 
 @media(max-width:860px){
   .sidebar{display:none}
@@ -472,68 +634,18 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
   }
   .tab.active{
     color:#fff;
-    background:linear-gradient(135deg,rgba(37,99,235,.94),rgba(29,78,216,.94));
-    box-shadow:0 6px 16px rgba(37,99,235,.38)
+    background:linear-gradient(135deg,rgba(59,130,246,.96),rgba(29,78,216,.96));
+    box-shadow:0 6px 16px rgba(37,99,235,.4)
   }
-  .main{padding:14px 14px calc(124px + env(safe-area-inset-bottom))}
+  .main{padding:14px 14px calc(118px + env(safe-area-inset-bottom))}
   .page-head{margin-bottom:12px}
   .page-title{font-size:1.35rem}
   .page-sub{font-size:.78rem}
-  .kpi-val{font-size:1.25rem}
+  .bento-grid{gap:10px}
+  .w-card{padding:14px;border-radius:22px;min-height:118px}
+  .w-val{font-size:1.25rem}
   .kpi{padding:16px}
   .card{padding:14px}
-}
-
-.fab-wrap{
-  position:fixed;
-  inset-inline-start:16px;
-  bottom:calc(100px + env(safe-area-inset-bottom));
-  z-index:160;
-  display:flex;flex-direction:column;align-items:center;gap:10px;
-  pointer-events:none;
-}
-.fab-wrap *{pointer-events:auto}
-.fab-actions{
-  display:flex;flex-direction:column;gap:8px;
-  opacity:0;transform:translateY(14px) scale(.9);
-  transition:opacity .2s ease,transform .24s cubic-bezier(.34,1.56,.64,1);
-  pointer-events:none;
-}
-.fab-wrap.open .fab-actions{
-  opacity:1;transform:translateY(0) scale(1);
-  pointer-events:auto;
-}
-.fab-action{
-  display:flex;align-items:center;gap:8px;
-  border:none;border-radius:999px;padding:6px 14px 6px 8px;
-  font-size:.85rem;font-weight:600;cursor:pointer;
-  box-shadow:0 8px 22px rgba(0,0,0,.22);
-  color:#fff;white-space:nowrap;
-  transition:transform .15s ease,opacity .15s ease;
-}
-.fab-action:active{transform:scale(.96)}
-.fab-action.income{background:linear-gradient(135deg,#10b981,#047857)}
-.fab-action.expense{background:linear-gradient(135deg,#ef4444,#b91c1c)}
-.fab-action .fico{
-  width:32px;height:32px;border-radius:50%;
-  background:rgba(255,255,255,.2);
-  display:grid;place-items:center;font-size:1.1rem;font-weight:700;
-}
-.fab-btn{
-  width:54px;height:54px;border-radius:50%;
-  border:none;cursor:pointer;color:#fff;
-  background:linear-gradient(135deg,#2563eb,#1e40af);
-  box-shadow:0 10px 26px rgba(37,99,235,.45);
-  font-size:1.6rem;font-weight:400;line-height:1;
-  display:grid;place-items:center;
-  transition:transform .22s ease,box-shadow .22s ease;
-}
-.fab-wrap.open .fab-btn{
-  transform:rotate(45deg);
-  box-shadow:0 12px 30px rgba(37,99,235,.55);
-}
-@media(min-width:861px){
-  .fab-wrap{inset-inline-start:26px;bottom:26px}
 }
 
 .widget-row{
@@ -547,7 +659,7 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
   position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));
   left:50%;transform:translateX(-50%) translateY(20px);
   background:var(--text);color:var(--bg);padding:10px 20px;
-  border-radius:999px;font-size:.86rem;font-weight:500;
+  border-radius:999px;font-size:.86rem;font-weight:600;
   opacity:0;pointer-events:none;transition:all .25s;z-index:300
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -578,18 +690,6 @@ input[type="date"],input[type="month"]{direction:ltr;text-align:right}
 </div>
 
 <nav class="tabbar" id="tabbar" aria-label="التنقل السفلي"></nav>
-
-<div class="fab-wrap" id="fabWrap">
-  <div class="fab-actions" id="fabActions">
-    <button type="button" class="fab-action income" data-action="fab-income">
-      <span class="fico">+</span> إيراد سريع
-    </button>
-    <button type="button" class="fab-action expense" data-action="fab-expense">
-      <span class="fico">−</span> مصروف سريع
-    </button>
-  </div>
-  <button type="button" class="fab-btn" data-action="toggle-fab" aria-label="إجراءات سريعة">+</button>
-</div>
 
 <div class="modal-backdrop" id="backdrop">
   <div class="modal">
@@ -670,7 +770,7 @@ const Store = (() => {
       try{
         if(!('indexedDB' in window)){ idbAvailable = false; reject(new Error('no-idb')); return; }
         const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = e => {
+        req.onupgradeneeded = () => {
           const db = req.result;
           if(!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
           if(!db.objectStoreNames.contains('backups')){
@@ -802,20 +902,12 @@ const Store = (() => {
       const dw = defaultWidgets();
       const w = d.settings.widgets;
       for(const k in dw){ if(!(k in w)) w[k] = dw[k]; }
-      if('showMonthExpense' in w){ if(!('showExpense' in w)) w.showExpense = w.showMonthExpense; delete w.showMonthExpense; }
-      if('showBalance' in w) delete w.showBalance;
-      if('showMonthIncome' in w) delete w.showMonthIncome;
       const valid = ['kpi','quick','charts','recent','goals'];
       if(!Array.isArray(w.order) || !w.order.length) w.order = dw.order.slice();
       else {
         w.order = w.order.filter(k => valid.includes(k));
         valid.forEach(k => { if(!w.order.includes(k)) w.order.push(k); });
       }
-      if(typeof w.showExpense !== 'boolean') w.showExpense = true;
-      if(typeof w.showRemaining !== 'boolean') w.showRemaining = true;
-      if(typeof w.showCharts !== 'boolean') w.showCharts = true;
-      if(typeof w.showRecent !== 'boolean') w.showRecent = true;
-      if(typeof w.showGoals !== 'boolean') w.showGoals = true;
     }
     d.version = VERSION;
     return d;
@@ -849,7 +941,6 @@ const Store = (() => {
     if(!d) return false;
     setSaveStatus('saving', 'جاري الحفظ…');
     const localOk = saveLocal(d);
-    let idbOk = true;
     if(idbAvailable){
       saveIDBAsync(d).then(ok => {
         if(ok === false) setSaveStatus('error', 'خطأ في التخزين');
@@ -1078,9 +1169,7 @@ const Store = (() => {
       localStorage.removeItem(KEY);
       Object.keys(localStorage).filter(k => k.startsWith(BACKUP_PREFIX)).forEach(k => localStorage.removeItem(k));
     } catch {}
-    if(idbAvailable){
-      idbSet('state', null).catch(() => {});
-    }
+    if(idbAvailable){ idbSet('state', null).catch(() => {}); }
     lastSnap = 0;
   }
 
@@ -1298,8 +1387,7 @@ const ui = {
   txTab: 'expense',
   txQuery: '',
   txCycle: 'all',
-  search: { q:'', date:'', quick:'all', type:'all' },
-  fabOpen: false
+  search: { q:'', date:'', quick:'all', type:'all' }
 };
 
 let cycleCheckTimer = null;
@@ -1354,7 +1442,7 @@ function applyTheme(){
   const meta = document.querySelector('meta[name="theme-color"]');
   if(meta){
     const dark = t === 'night' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    meta.setAttribute('content', dark ? '#0b1120' : '#f5f7fb');
+    meta.setAttribute('content', dark ? '#080b12' : '#f5f7fb');
   }
 }
 function themeIcon(){
@@ -1372,7 +1460,7 @@ function fmtShort(v){
   return String(Math.round(v));
 }
 function lineChart(labels, series, height){
-  height = height || 220;
+  height = height || 210;
   const W = 640, H = height, P = { t:14, r:54, b:26, l:8 };
   const iw = W - P.l - P.r, ih = H - P.t - P.b;
   const max = Math.max(1, ...series.flatMap(s => s.data));
@@ -1385,7 +1473,7 @@ function lineChart(labels, series, height){
       <stop offset="100%" stop-color="var(--income)" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="expGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="var(--expense)" stop-opacity=".28"/>
+      <stop offset="0%" stop-color="var(--expense)" stop-opacity=".32"/>
       <stop offset="100%" stop-color="var(--expense)" stop-opacity="0"/>
     </linearGradient>
   </defs>`;
@@ -1417,14 +1505,14 @@ function lineChart(labels, series, height){
   return `<svg viewBox="0 0 ${W} ${H}" class="chart">${defs}${g}${paths}${xl}</svg>`;
 }
 function donutChart(items, size){
-  size = size || 168;
+  size = size || 150;
   const total = sum(items.map(i => i.value));
-  const r = 60, cx = size/2, cy = size/2, C = 2*Math.PI*r;
+  const r = 54, cx = size/2, cy = size/2, C = 2*Math.PI*r;
   if(total <= 0) return `<div class="empty">لا توجد بيانات لعرضها</div>`;
   let off = 0, segs = '';
   items.forEach(it => {
     const len = (it.value/total) * C;
-    segs += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${it.color}" stroke-width="19"
+    segs += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${it.color}" stroke-width="18"
       stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"
       transform="rotate(-90 ${cx} ${cy})"/>`;
     off += len;
@@ -1459,7 +1547,7 @@ function barChart(groups, height){
 }
 
 /* ============================================================
-   MODAL / TOAST / FAB
+   MODAL / TOAST
    ============================================================ */
 const backdrop = $('#backdrop');
 function openModal(title, bodyHTML, opts){
@@ -1474,12 +1562,6 @@ function openModal(title, bodyHTML, opts){
 }
 function closeModal(){ backdrop.classList.remove('open'); $('#modalBody').innerHTML = ''; }
 backdrop.addEventListener('click', e => { if(e.target === backdrop) closeModal(); });
-
-function setFab(open){
-  ui.fabOpen = !!open;
-  const w = $('#fabWrap');
-  if(w) w.classList.toggle('open', ui.fabOpen);
-}
 
 let toastTimer;
 function toast(msg){
@@ -1639,7 +1721,6 @@ document.addEventListener('submit', e => {
       if(rec.account && !S.accounts.includes(rec.account)) S.accounts.push(rec.account);
     }
     save(); closeModal(); render();
-    setFab(false);
     toast(type === 'expense' ? 'تم تسجيل المصروف' : 'تم تسجيل الإيراد');
     return;
   }
@@ -1706,18 +1787,6 @@ document.addEventListener('click', e => {
 
   if(a === 'close-modal'){ closeModal(); return; }
 
-  if(a === 'toggle-fab'){ setFab(!ui.fabOpen); return; }
-  if(a === 'fab-expense'){
-    setFab(false);
-    openModal('مصروف سريع −', expenseForm(null, true), { submit:'حفظ المصروف' });
-    return;
-  }
-  if(a === 'fab-income'){
-    setFab(false);
-    openModal('إيراد سريع +', incomeForm(null, true), { submit:'حفظ الإيراد' });
-    return;
-  }
-
   if(a === 'theme'){
     const order = ['auto','day','night'];
     const cur = S.settings.theme || 'auto';
@@ -1735,7 +1804,6 @@ document.addEventListener('click', e => {
   if(a === 'goto'){
     ui.route = el.dataset.route;
     if(el.dataset.tab) ui.txTab = el.dataset.tab;
-    setFab(false);
     render(); window.scrollTo(0,0); return;
   }
   if(a === 'install-app'){
@@ -1778,8 +1846,8 @@ document.addEventListener('click', e => {
     return;
   }
 
-  if(a === 'open-expense'){ setFab(false); openModal('إضافة مصروف', expenseForm(), { submit:'حفظ المصروف' }); return; }
-  if(a === 'open-income'){ setFab(false); openModal('إضافة إيراد', incomeForm(), { submit:'حفظ الإيراد' }); return; }
+  if(a === 'open-expense'){ openModal('إضافة مصروف', expenseForm(), { submit:'حفظ المصروف' }); return; }
+  if(a === 'open-income'){ openModal('إضافة إيراد', incomeForm(), { submit:'حفظ الإيراد' }); return; }
   if(a === 'edit-tx'){
     const t = S.tx.find(x => x.id === id); if(!t) return;
     if(t.type === 'expense') openModal('تعديل مصروف', expenseForm(t), { submit:'حفظ التعديل' });
@@ -1822,7 +1890,7 @@ document.addEventListener('click', e => {
     return;
   }
 
-  if(a === 'open-goal'){ setFab(false); openModal('إضافة هدف مالي', goalForm(), { submit:'حفظ الهدف' }); return; }
+  if(a === 'open-goal'){ openModal('إضافة هدف مالي', goalForm(), { submit:'حفظ الهدف' }); return; }
   if(a === 'edit-goal'){
     const g = S.goals.find(x => x.id === id); if(!g) return;
     openModal('تعديل الهدف', goalForm(g), { submit:'حفظ التعديل' }); return;
@@ -1851,7 +1919,7 @@ document.addEventListener('click', e => {
     openModal('إضافة دفعة للهدف — ' + g.name, savingsForm(null, g.id), { submit:'تسجيل الدفعة' }); return;
   }
 
-  if(a === 'open-deposit'){ setFab(false); openModal('إضافة إيداع ادخاري', savingsForm(null, ''), { submit:'تسجيل الإيداع' }); return; }
+  if(a === 'open-deposit'){ openModal('إضافة إيداع ادخاري', savingsForm(null, ''), { submit:'تسجيل الإيداع' }); return; }
   if(a === 'open-withdraw'){ openModal('السحب من المدخرات', savingsForm({type:'withdraw'}, ''), { submit:'تسجيل السحب' }); return; }
   if(a === 'edit-move'){
     const m = S.savings.moves.find(x => x.id === id); if(!m) return;
@@ -2157,6 +2225,22 @@ function txRow(t, showActions){
   </div>`;
 }
 
+function widgetTxRow(t){
+  const isExp = t.type === 'expense';
+  return `<div class="w-list-row">
+    <div class="w-ico-circle ${isExp ? 'c-red' : 'c-green'}">${isExp ? '−' : '+'}</div>
+    <div class="row-main">
+      <div class="row-title">${esc(t.name)}</div>
+      <div class="row-sub">
+        <span>${fmtDate(t.date)}</span>
+        ${t.category ? `<span class="tag">${esc(t.category)}</span>` : ''}
+      </div>
+    </div>
+    <div class="row-amt ${t.type}">${fmtSigned(t.amount, t.type)}</div>
+    <span class="w-chevron">‹</span>
+  </div>`;
+}
+
 function goalCard(g){
   const saved = goalSaved(g.id);
   const remaining = Math.max(0, round3(g.target - saved));
@@ -2197,7 +2281,7 @@ function goalCard(g){
 }
 
 /* ============================================================
-   VIEW: HOME — بدون دخل شهري، فقط المصروف + المتبقي
+   VIEW: HOME — Bento Widget Style
    ============================================================ */
 function viewHome(){
   const cid = ui.cycle || currentCycleId();
@@ -2229,14 +2313,14 @@ function viewHome(){
   });
   const lineSVG = lineChart(dayLabels, [
     { data: expSeries, color: 'var(--expense)', grad: 'url(#expGrad)' }
-  ], 200);
+  ], 190);
 
   const catMap = new Map();
   expC.forEach(t => { const k = t.category || 'غير مصنف'; catMap.set(k, (catMap.get(k) || 0) + t.amount); });
   const palette = ['var(--d1)','var(--d2)','var(--d3)','var(--d4)','var(--d5)','var(--d6)','var(--d7)'];
   const catItems = [...catMap.entries()].sort((a,b) => b[1] - a[1])
     .map((e,i) => ({ label:e[0], value:e[1], color:palette[i % palette.length] }));
-  const donutSVG = donutChart(catItems);
+  const donutSVG = donutChart(catItems, 140);
   const catTotal = sum(catItems.map(c => c.value));
   const legend = catItems.length
     ? catItems.map(c => `<div class="legend-item">
@@ -2246,8 +2330,7 @@ function viewHome(){
       </div>`).join('')
     : `<div class="empty">لا توجد مصروفات في هذه الفترة</div>`;
 
-  const recentExp = expenseTx().slice().sort((a,b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0)).slice(0,5);
-  const recentInc = incomeTx().slice().sort((a,b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0)).slice(0,5);
+  const recentTx = S.tx.slice().sort((a,b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0)).slice(0,4);
   const activeGoals = S.goals.filter(g => !g.archived).slice(0,4);
 
   let note = remaining >= 0 ? 'فائض في الفترة' : 'عجز في الفترة';
@@ -2259,44 +2342,81 @@ function viewHome(){
   }
 
   const sections = {};
-  sections.kpi = (w.showExpense !== false || w.showRemaining !== false) ? `
-  <div class="kpi-grid">
-    ${w.showExpense !== false ? `<div class="kpi expense-kpi">
-      <span class="kpi-label">إجمالي المصروفات — ${cycleLabel(cid)}</span>
-      <div class="kpi-val expense">${fmtM(totalExp)}</div>
-      <div class="kpi-note">${expC.length} معاملة مصروف</div>
+
+  /* KPI Bento Widgets (بدون إجمالي الدخل الشهري) */
+  sections.kpi = `
+  <div class="bento-grid">
+    ${w.showRemaining !== false ? `<div class="w-card grad-blue">
+      <div>
+        <span class="w-label">${custom ? 'المتبقي للدورة' : 'المتبقي الشهري'}</span>
+        <div class="w-val">${fmtM(remaining)}</div>
+      </div>
+      <div>
+        <span class="w-badge">${remaining >= 0 ? '▲ فائض' : '▼ عجز'} · ${cycleLabel(cid)}</span>
+        <div class="w-note">${note}</div>
+      </div>
     </div>` : ''}
-    ${w.showRemaining !== false ? `<div class="kpi">
-      <span class="kpi-label">${custom ? 'المتبقي للدورة' : 'المتبقي الشهري'}</span>
-      <div class="kpi-val ${remaining >= 0 ? 'pos' : 'neg'}">${fmtM(remaining)}</div>
-      <div class="kpi-note">${note}</div>
+
+    ${w.showExpense !== false ? `<div class="w-card expense-tint">
+      <div>
+        <span class="w-label">إجمالي المصروفات</span>
+        <div class="w-val expense">${fmtM(totalExp)}</div>
+      </div>
+      <div class="w-note">${expC.length} معاملة مصروف · ${cycleLabel(cid)}</div>
     </div>` : ''}
-  </div>` : '';
+
+    <div class="w-card purple-pill span-2">
+      <div class="score-ring">${scoreObj.score}</div>
+      <div style="flex:1;min-width:0">
+        <span class="w-label">مؤشر الأداء المالي (Score)</span>
+        <div class="w-val" style="font-size:1.15rem">مستوى ${scoreObj.label}</div>
+      </div>
+      <span class="pill" style="background:rgba(255,255,255,.16);color:#fff">${cycleLabel(cid)}</span>
+    </div>
+
+    <div class="w-card">
+      <div>
+        <span class="w-label">رصيد المدخرات</span>
+        <div class="w-val income">${fmtM(savingsBalance())}</div>
+      </div>
+      <div class="w-note">${S.goals.filter(g=>!g.archived).length} هدف نشط</div>
+    </div>
+
+    <div class="w-card">
+      <div>
+        <span class="w-label">عدد المعاملات</span>
+        <div class="w-val">${S.tx.length}</div>
+      </div>
+      <div class="w-note">إجمالي الحركات المسجلة</div>
+    </div>
+  </div>`;
 
   sections.quick = `
-  <div class="quick-grid">
-    <button class="quick-btn" data-action="open-deposit"><span class="ico">▣</span>إضافة ادخار</button>
-    <button class="quick-btn" data-action="open-goal"><span class="ico">◎</span>إضافة هدف مالي</button>
+  <div class="quick-mini-grid">
+    <button class="quick-mini" data-action="open-deposit">
+      <span>إضافة ادخار</span>
+      <span class="q-ico">▣</span>
+    </button>
+    <button class="quick-mini" data-action="open-goal">
+      <span>إضافة هدف مالي</span>
+      <span class="q-ico">◎</span>
+    </button>
   </div>`;
 
   sections.charts = `
-  <div class="grid-2">
-    <div class="card">
-      <div class="card-head">
+  <div class="bento-grid">
+    <div class="w-card span-2">
+      <div class="card-head" style="margin-bottom:8px">
         <div class="card-title">المصروفات التراكمية <small>— ${custom ? 'للدورة' : 'للشهر'}</small></div>
-        <div class="score-badge ${scoreObj.cls}" title="مؤشر الأداء المالي">
-          <span class="score-dot" style="background:${scoreObj.color}"></span>
-          <span>مستوى Score ${scoreObj.score}</span>
-          <span class="muted" style="font-weight:400">· ${scoreObj.label}</span>
-        </div>
+        <span class="tag" style="color:var(--expense)">■ المصروفات</span>
       </div>
       ${lineSVG}
-      <div style="display:flex;gap:14px;font-size:.78rem;margin-top:8px;justify-content:flex-end">
-        <span style="color:var(--expense)">■ المصروفات</span>
-      </div>
     </div>
-    <div class="card">
-      <div class="card-head"><div class="card-title">توزيع المصروفات حسب التصنيف</div></div>
+
+    <div class="w-card span-2">
+      <div class="card-head" style="margin-bottom:8px">
+        <div class="card-title">توزيع المصروفات حسب التصنيف</div>
+      </div>
       <div class="donut-wrap">
         ${donutSVG}
         <div class="legend">${legend}</div>
@@ -2305,29 +2425,18 @@ function viewHome(){
   </div>`;
 
   sections.recent = `
-  <div class="grid-2b">
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title">أحدث المصروفات</div>
-        <button class="btn ghost sm" data-action="goto" data-route="transactions" data-tab="expense">عرض الكل</button>
-      </div>
-      <div class="list">
-        ${recentExp.length ? recentExp.map(t => txRow(t, false)).join('') : `<div class="empty">لا توجد مصروفات مسجلة</div>`}
-      </div>
+  <div class="w-card span-2" style="margin-bottom:14px">
+    <div class="card-head">
+      <div class="card-title">أحدث المعاملات</div>
+      <button class="btn ghost sm" data-action="goto" data-route="transactions" data-tab="expense">عرض الكل</button>
     </div>
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title">أحدث الإيرادات</div>
-        <button class="btn ghost sm" data-action="goto" data-route="transactions" data-tab="income">عرض الكل</button>
-      </div>
-      <div class="list">
-        ${recentInc.length ? recentInc.map(t => txRow(t, false)).join('') : `<div class="empty">لا توجد إيرادات مسجلة</div>`}
-      </div>
+    <div class="list">
+      ${recentTx.length ? recentTx.map(widgetTxRow).join('') : `<div class="empty">لا توجد معاملات مسجلة</div>`}
     </div>
   </div>`;
 
   sections.goals = `
-  <div class="card">
+  <div class="card" style="margin-bottom:14px">
     <div class="card-head">
       <div class="card-title">الأهداف المالية النشطة</div>
       <button class="btn ghost sm" data-action="goto" data-route="goals">عرض الكل</button>
@@ -2508,7 +2617,7 @@ function viewGoals(){
 }
 
 /* ============================================================
-   VIEW: SAVINGS — مستقل عن مصروفات الشهر
+   VIEW: SAVINGS
    ============================================================ */
 function viewSavings(){
   const balance = savingsBalance();
@@ -2916,20 +3025,25 @@ function viewSettings(){
   const swActive = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 
   const widgetLabels = {
-    kpi: 'بطاقات الملخص (المصروفات + المتبقي)',
+    kpi: 'ودجات الملخص (المتبقي + المصروفات + Score)',
     quick: 'الأزرار السريعة (ادخار + هدف)',
-    charts: 'المخططات + Score',
+    charts: 'المخططات (تراكمي + دونات)',
     recent: 'أحدث المعاملات',
     goals: 'الأهداف النشطة'
   };
 
+  const iconPreview = window.__osamaIconPreview || '';
+
   const installCard = `
   <div class="card" style="margin-bottom:14px">
     <div class="card-head"><div class="card-title">تثبيت التطبيق كتطبيق مستقل</div></div>
-    <p class="small muted" style="margin:0 0 12px">
-      التطبيق يعمل الآن كـ PWA: Manifest + Service Worker. على GitHub Pages (HTTPS) سيظهر خيار «تثبيت التطبيق».
-      البيانات تبقى داخل متصفح جهازك ولا تُرفع إلى GitHub.
-    </p>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
+      ${iconPreview ? `<img src="${iconPreview}" alt="OSAMA Icon" style="width:64px;height:64px;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.35)">` : ''}
+      <div class="small muted" style="line-height:1.7">
+        أيقونة التطبيق الجديدة جاهزة (خلفية سوداء + حلقة 4 ألوان + 💰 + سهم أخضر).
+        يُنشأ Manifest + Service Worker للتثبيت المستقل والعمل دون إنترنت.
+      </div>
+    </div>
     ${standalone
       ? `<div class="pill">✓ التطبيق مثبّت ويعمل حالياً كتطبيق مستقل</div>`
       : canPrompt
@@ -2972,7 +3086,7 @@ function viewSettings(){
     <div class="chips" style="margin-bottom:10px">
       <button class="chip ${w.showExpense !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showExpense">بطاقة المصروفات</button>
       <button class="chip ${w.showRemaining !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showRemaining">بطاقة المتبقي</button>
-      <button class="chip ${w.showCharts !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showCharts">المخططات + Score</button>
+      <button class="chip ${w.showCharts !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showCharts">المخططات</button>
       <button class="chip ${w.showRecent !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showRecent">أحدث المعاملات</button>
       <button class="chip ${w.showGoals !== false ? 'chip-active' : ''}" data-action="widget-toggle" data-key="showGoals">الأهداف النشطة</button>
     </div>
